@@ -4,7 +4,8 @@
   <component name="MavenProjectsManager">
     <option name="originalFiles">
       <list>
-        <option value="$PROJECT_DIR$/Backend/Microservices/venue-service/venue-service/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/Microservices/venue-service/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/Microservices/club-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/Microservices/registration-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/Microservices/event-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/eureka-server/pom.xml" />

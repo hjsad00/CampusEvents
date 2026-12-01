@@ -33,4 +33,12 @@ public class FallbackController {
                 "degraded", true
         )));
     }
+
+    @GetMapping("/fallback/club")
+    public Mono<ResponseEntity<Map<String, Object>>> clubFallback() {
+        return Mono.just(ResponseEntity.ok(Map.of(
+                "message", "Service Club temporairement indisponible",
+                "degraded", true
+        )));
+    }
 }
