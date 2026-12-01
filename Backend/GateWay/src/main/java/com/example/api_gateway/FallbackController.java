@@ -1,0 +1,28 @@
+package com.example.api_gateway;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Mono;
+
+import java.util.Map;
+
+@RestController
+public class FallbackController {
+
+    @GetMapping("/fallback/registration")
+    public Mono<ResponseEntity<Map<String, Object>>> registrationFallback() {
+        return Mono.just(ResponseEntity.ok(Map.of(
+                "message", "Service Registration temporairement indisponible",
+                "degraded", true
+        )));
+    }
+
+    @GetMapping("/fallback/venue")
+    public Mono<ResponseEntity<Map<String, Object>>> venueFallback() {
+        return Mono.just(ResponseEntity.ok(Map.of(
+                "message", "Service Venue temporairement indisponible",
+                "degraded", true
+        )));
+    }
+}
