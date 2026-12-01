@@ -25,4 +25,12 @@ public class FallbackController {
                 "degraded", true
         )));
     }
+
+    @GetMapping("/fallback/event")
+    public Mono<ResponseEntity<Map<String, Object>>> eventFallback() {
+        return Mono.just(ResponseEntity.ok(Map.of(
+                "message", "Service Event temporairement indisponible",
+                "degraded", true
+        )));
+    }
 }

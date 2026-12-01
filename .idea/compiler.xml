@@ -8,6 +8,7 @@
         <outputRelativeToContentRoot value="true" />
         <module name="api-gateway" />
         <module name="registration-service" />
+        <module name="event-service" />
         <module name="eureka" />
       </profile>
     </annotationProcessing>
@@ -19,6 +20,7 @@
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="api-gateway" options="-parameters" />
       <module name="eureka" options="-parameters" />
+      <module name="event-service" options="-parameters" />
       <module name="registration-service" options="-parameters" />
       <module name="venue-service" options="-parameters" />
     </option>
