@@ -2,6 +2,7 @@ package com.example.api_gateway;
 
 import com.example.loadbalancer.ClubLoadBalancerConfig;
 import com.example.loadbalancer.EventLoadBalancerConfig;
+import com.example.loadbalancer.RegistrationLoadBalancerConfig;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
@@ -12,7 +13,8 @@ import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClients;
 @EnableDiscoveryClient
 @LoadBalancerClients({
 		@LoadBalancerClient(name = "event-service", configuration = EventLoadBalancerConfig.class),
-		@LoadBalancerClient(name = "club-service", configuration = ClubLoadBalancerConfig.class)
+		@LoadBalancerClient(name = "club-service", configuration = ClubLoadBalancerConfig.class),
+		@LoadBalancerClient(name = "registration-service", configuration = RegistrationLoadBalancerConfig.class)
 })
 public class ApiGatewayApplication {
 
