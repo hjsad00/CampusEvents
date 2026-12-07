@@ -66,6 +66,7 @@ gérant les salles, les inscriptions et les notifications ?
 | club-service | Gestion des clubs |
 | event-service | Gestion des événements |
 | registration-service | Inscriptions et billets |
+| feedback-service | Gestion des feedbacks et avis |
 | ml-service | Intelligence artificielle |
 | notification-service | Notifications |
 

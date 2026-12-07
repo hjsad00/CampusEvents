@@ -1,0 +1,53 @@
+services:
+  # Base de données indépendante pour feedback-service
+  feedback-db:
+    image: mysql:8.0
+    container_name: campusevents-feedback-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: feedback_db
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3306:3306"
+    volumes:
+      - feedback_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - campusevents-network
+
+  # Nouveau microservice feedback-service
+  feedback-service:
+    build:
+      context: ./Backend/Microservices/feedback-service
+      dockerfile: Dockerfile
+    container_name: campusevents-feedback-service
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://feedback-db:3306/feedback_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      feedback-db:
+        condition: service_healthy
+    networks:
+      - campusevents-network
+
+  # Remarque : eureka-server, venue-service, registration-service, api-gateway et keycloak
+  # n'ont pas encore de Dockerfile / configuration Docker dans le dépôt.
+  # Ils peuvent être ajoutés ici ultérieurement sans modifier feedback-service.
+
+volumes:
+  feedback_db_data:
+
+networks:
+  campusevents-network:
+    driver: bridge
