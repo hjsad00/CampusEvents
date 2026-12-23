@@ -6,12 +6,13 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="api-gateway" />
-        <module name="registration-service" />
         <module name="club-service" />
         <module name="event-service" />
-        <module name="venue-service" />
         <module name="eureka" />
+        <module name="api-gateway" />
+        <module name="registration-service" />
+        <module name="feedback-service" />
+        <module name="venue-service" />
       </profile>
     </annotationProcessing>
   </component>
@@ -21,6 +22,7 @@
       <module name="club-service" options="-parameters" />
       <module name="eureka" options="-parameters" />
       <module name="event-service" options="-parameters" />
+      <module name="feedback-service" options="-parameters" />
       <module name="registration-service" options="-parameters" />
       <module name="venue-service" options="-parameters" />
     </option>

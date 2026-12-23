@@ -10,6 +10,7 @@
         <option value="$PROJECT_DIR$/Backend/Microservices/event-service/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/eureka-server/pom.xml" />
         <option value="$PROJECT_DIR$/Backend/GateWay/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/Microservices/feedback-service/pom.xml" />
       </list>
     </option>
   </component>
