@@ -1,7 +1,6 @@
 package com.example.api_gateway;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
@@ -11,7 +10,7 @@ import java.util.Map;
 @RestController
 public class FallbackController {
 
-    @GetMapping("/fallback/registration")
+    @RequestMapping("/fallback/registration")
     public Mono<ResponseEntity<Map<String, Object>>> registrationFallback() {
         return Mono.just(ResponseEntity.ok(Map.of(
                 "message", "Service Registration temporairement indisponible",
@@ -19,7 +18,7 @@ public class FallbackController {
         )));
     }
 
-    @GetMapping("/fallback/venue")
+    @RequestMapping("/fallback/venue")
     public Mono<ResponseEntity<Map<String, Object>>> venueFallback() {
         return Mono.just(ResponseEntity.ok(Map.of(
                 "message", "Service Venue temporairement indisponible",
@@ -27,7 +26,7 @@ public class FallbackController {
         )));
     }
 
-    @GetMapping("/fallback/event")
+    @RequestMapping("/fallback/event")
     public Mono<ResponseEntity<Map<String, Object>>> eventFallback() {
         return Mono.just(ResponseEntity.ok(Map.of(
                 "message", "Service Event temporairement indisponible",
@@ -35,7 +34,7 @@ public class FallbackController {
         )));
     }
 
-    @GetMapping("/fallback/club")
+    @RequestMapping("/fallback/club")
     public Mono<ResponseEntity<Map<String, Object>>> clubFallback() {
         return Mono.just(ResponseEntity.ok(Map.of(
                 "message", "Service Club temporairement indisponible",
@@ -47,6 +46,14 @@ public class FallbackController {
     public Mono<ResponseEntity<Map<String, Object>>> feedbackFallback() {
         return Mono.just(ResponseEntity.ok(Map.of(
                 "message", "Service Feedback temporairement indisponible",
+                "degraded", true
+        )));
+    }
+
+    @RequestMapping("/fallback/ml")
+    public Mono<ResponseEntity<Map<String, Object>>> mlFallback() {
+        return Mono.just(ResponseEntity.ok(Map.of(
+                "message", "Service ML temporairement indisponible",
                 "degraded", true
         )));
     }

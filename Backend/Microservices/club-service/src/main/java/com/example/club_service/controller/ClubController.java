@@ -44,4 +44,35 @@ public class ClubController {
     public ResponseEntity<Club> createClub(@RequestBody Club club) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clubService.create(club));
     }
+
+    @Operation(summary = "Modifier un club existant")
+    @PutMapping("/{id}")
+    public Club updateClub(@PathVariable Long id, @RequestBody Club club) {
+        return clubService.update(id, club)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Club introuvable : " + id));
+    }
+
+    @Operation(summary = "Valider un club")
+    @PutMapping("/{id}/validate")
+    public Club validateClub(@PathVariable Long id) {
+        return clubService.validateClub(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Club introuvable : " + id));
+    }
+
+    @Operation(summary = "Suspendre un club")
+    @PutMapping("/{id}/suspend")
+    public Club suspendClub(@PathVariable Long id) {
+        return clubService.suspendClub(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Club introuvable : " + id));
+    }
+
+    @Operation(summary = "Supprimer un club")
+    @ApiResponse(responseCode = "204", description = "Club supprimé")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteClub(@PathVariable Long id) {
+        if (!clubService.delete(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Club introuvable : " + id);
+        }
+        return ResponseEntity.noContent().build();
+    }
 }

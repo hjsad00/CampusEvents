@@ -1,13 +1,24 @@
 package com.example.event_service.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "events")
 public class Event {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String nom;
     private String description;
     private String date;
     private String lieu;
-    private String statut;
+    private String statut; // OUVERT | PUBLISHED | CANCELLED
     private Long clubId;
+    private Long venueId;
+    private Integer maxParticipants;
+    private Long categoryId;
 
     public Event() {
     }
@@ -20,6 +31,28 @@ public class Event {
         this.lieu = lieu;
         this.statut = statut;
         this.clubId = clubId;
+    }
+
+    public Event(Long id, String nom, String description, String date, String lieu, String statut,
+                 Long clubId, Long venueId, Integer maxParticipants, Long categoryId) {
+        this.id = id;
+        this.nom = nom;
+        this.description = description;
+        this.date = date;
+        this.lieu = lieu;
+        this.statut = statut;
+        this.clubId = clubId;
+        this.venueId = venueId;
+        this.maxParticipants = maxParticipants;
+        this.categoryId = categoryId;
+    }
+
+    public void publish() {
+        this.statut = "PUBLISHED";
+    }
+
+    public void cancel() {
+        this.statut = "CANCELLED";
     }
 
     public Long getId() {
@@ -76,5 +109,29 @@ public class Event {
 
     public void setClubId(Long clubId) {
         this.clubId = clubId;
+    }
+
+    public Long getVenueId() {
+        return venueId;
+    }
+
+    public void setVenueId(Long venueId) {
+        this.venueId = venueId;
+    }
+
+    public Integer getMaxParticipants() {
+        return maxParticipants;
+    }
+
+    public void setMaxParticipants(Integer maxParticipants) {
+        this.maxParticipants = maxParticipants;
+    }
+
+    public Long getCategoryId() {
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
     }
 }
