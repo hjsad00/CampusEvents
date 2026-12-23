@@ -1,5 +1,7 @@
 package com.example.feedback_service.controller;
 
+import com.example.feedback_service.dto.ClubDTO;
+import com.example.feedback_service.dto.EventDTO;
 import com.example.feedback_service.dto.FeedbackRequest;
 import com.example.feedback_service.dto.FeedbackResponse;
 import com.example.feedback_service.service.FeedbackService;
@@ -98,6 +100,34 @@ public class FeedbackController {
     public ResponseEntity<List<FeedbackResponse>> getFeedbacksByEvent(@PathVariable Long eventId) {
         log.info("GET /api/feedbacks/event/{} — Feedbacks de l'événement", eventId);
         return ResponseEntity.ok(feedbackService.getFeedbacksByEventId(eventId));
+    }
+
+    // =========================================================
+    // GET /api/feedbacks/event-info/{eventId} — Appel synchrone event-service
+    // =========================================================
+
+    @Operation(summary = "Récupérer un événement via OpenFeign (event-service)")
+    @ApiResponse(responseCode = "200", description = "Événement récupéré depuis event-service")
+    @ApiResponse(responseCode = "404", description = "Événement introuvable")
+    @ApiResponse(responseCode = "503", description = "event-service indisponible")
+    @GetMapping("/event-info/{eventId}")
+    public ResponseEntity<EventDTO> getEventInfo(@PathVariable Long eventId) {
+        log.info("GET /api/feedbacks/event-info/{} — Appel OpenFeign vers event-service", eventId);
+        return ResponseEntity.ok(feedbackService.getEventDetails(eventId));
+    }
+
+    // =========================================================
+    // GET /api/feedbacks/club-info/{clubId} — Appel synchrone club-service
+    // =========================================================
+
+    @Operation(summary = "Récupérer un club via OpenFeign (club-service)")
+    @ApiResponse(responseCode = "200", description = "Club récupéré depuis club-service")
+    @ApiResponse(responseCode = "404", description = "Club introuvable")
+    @ApiResponse(responseCode = "503", description = "club-service indisponible")
+    @GetMapping("/club-info/{clubId}")
+    public ResponseEntity<ClubDTO> getClubInfo(@PathVariable Long clubId) {
+        log.info("GET /api/feedbacks/club-info/{} — Appel OpenFeign vers club-service", clubId);
+        return ResponseEntity.ok(feedbackService.getClubDetails(clubId));
     }
 
     // =========================================================

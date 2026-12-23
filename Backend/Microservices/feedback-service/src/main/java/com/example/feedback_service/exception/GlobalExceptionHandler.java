@@ -1,5 +1,8 @@
 package com.example.feedback_service.exception;
 
+import feign.FeignException;
+import feign.RetryableException;
+import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -47,6 +50,24 @@ public class GlobalExceptionHandler {
         body.put("details", validationErrors);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    // -------------------------------------------------------
+    // Erreurs distantes OpenFeign → 404 / 502 / 503
+    // -------------------------------------------------------
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<Map<String, Object>> handleFeignNotFound(FeignException.NotFound ex) {
+        return buildError(HttpStatus.NOT_FOUND, "Ressource distante introuvable : " + ex.getMessage());
+    }
+
+    @ExceptionHandler(DecodeException.class)
+    public ResponseEntity<Map<String, Object>> handleFeignDecodeException(DecodeException ex) {
+        return buildError(HttpStatus.BAD_GATEWAY, "Réponse JSON illisible depuis le microservice distant : " + ex.getMessage());
+    }
+
+    @ExceptionHandler({RetryableException.class, FeignException.class})
+    public ResponseEntity<Map<String, Object>> handleFeignServiceUnavailable(FeignException ex) {
+        return buildError(HttpStatus.SERVICE_UNAVAILABLE, "Microservice distant indisponible : " + ex.getMessage());
     }
 
     // -------------------------------------------------------

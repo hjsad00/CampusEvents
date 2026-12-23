@@ -138,6 +138,20 @@ public class FeedbackService {
     }
 
     // =========================================================
+    // APPELS DIRECTS OPENFEIGN (SYNCHRONE AVEC GESTION D'ERREURS)
+    // =========================================================
+
+    public EventDTO getEventDetails(Long eventId) {
+        log.info("Appel OpenFeign synchrone vers event-service pour l'événement {}", eventId);
+        return eventClient.getEventById(eventId);
+    }
+
+    public ClubDTO getClubDetails(Long clubId) {
+        log.info("Appel OpenFeign synchrone vers club-service pour le club {}", clubId);
+        return clubClient.getClubById(clubId);
+    }
+
+    // =========================================================
     // MÉTHODES UTILITAIRES
     // =========================================================
 
