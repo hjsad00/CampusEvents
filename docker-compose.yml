@@ -1,5 +1,7 @@
 services:
-  # Base de données indépendante pour feedback-service
+  # =========================================================================
+  # Infrastructure : Base de données MySQL, RabbitMQ, Keycloak, Eureka Server
+  # =========================================================================
   feedback-db:
     image: mysql:8.0
     container_name: campusevents-feedback-db
@@ -11,42 +13,265 @@ services:
       - "3306:3306"
     volumes:
       - feedback_db_data:/var/lib/mysql
+    networks:
+      - campusevents-network
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  registration-db:
+    image: mysql:8.0
+    container_name: campusevents-registration-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: registration_db
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3307:3306"
+    volumes:
+      - registration_db_data:/var/lib/mysql
+    networks:
+      - campusevents-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: campusevents-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - campusevents-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: campusevents-keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./Backend/keycloak/realm:/opt/keycloak/data/import
     networks:
       - campusevents-network
 
-  # Nouveau microservice feedback-service
+  eureka-server:
+    image: ilyesdelhoumi/eureka-server:1.0
+    build:
+      context: ./Backend/eureka-server
+      dockerfile: Dockerfile
+    container_name: campusevents-eureka-server
+    restart: unless-stopped
+    environment:
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
+      EUREKA_CLIENT_FETCH_REGISTRY: "false"
+    ports:
+      - "8761:8761"
+    networks:
+      - campusevents-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/eureka/apps"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # =========================================================================
+  # Microservices métier
+  # =========================================================================
+  venue-service:
+    image: ilyesdelhoumi/venue-service:1.0
+    build:
+      context: ./Backend/Microservices/venue-service
+      dockerfile: Dockerfile
+    container_name: campusevents-venue-service
+    restart: on-failure
+    depends_on:
+      - eureka-server
+      - keycloak
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    ports:
+      - "8081:8081"
+    networks:
+      - campusevents-network
+
+  club-service:
+    image: ilyesdelhoumi/club-service:1.0
+    build:
+      context: ./Backend/Microservices/club-service
+      dockerfile: Dockerfile
+    container_name: campusevents-club-service
+    restart: on-failure
+    depends_on:
+      - eureka-server
+      - keycloak
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    ports:
+      - "8082:8082"
+    networks:
+      - campusevents-network
+
+  event-service:
+    image: ilyesdelhoumi/event-service:1.0
+    build:
+      context: ./Backend/Microservices/event-service
+      dockerfile: Dockerfile
+    container_name: campusevents-event-service
+    restart: on-failure
+    depends_on:
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    ports:
+      - "8083:8083"
+    networks:
+      - campusevents-network
+
+  registration-service:
+    image: ilyesdelhoumi/registration-service:1.0
+    build:
+      context: ./Backend/Microservices/registration-service
+      dockerfile: Dockerfile
+    container_name: campusevents-registration-service
+    restart: on-failure
+    depends_on:
+      registration-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_DATASOURCE_URL: jdbc:mysql://registration-db:3306/registration_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    ports:
+      - "8084:8084"
+    networks:
+      - campusevents-network
+
   feedback-service:
+    image: ilyesdelhoumi/feedback-service:1.0
     build:
       context: ./Backend/Microservices/feedback-service
       dockerfile: Dockerfile
     container_name: campusevents-feedback-service
-    restart: unless-stopped
-    ports:
-      - "8085:8085"
+    restart: on-failure
+    depends_on:
+      feedback-db:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://feedback-db:3306/feedback_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ""
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://host.docker.internal:8761/eureka
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      feedback-db:
-        condition: service_healthy
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    ports:
+      - "8085:8085"
     networks:
       - campusevents-network
 
-  # Remarque : eureka-server, venue-service, registration-service, api-gateway et keycloak
-  # n'ont pas encore de Dockerfile / configuration Docker dans le dépôt.
-  # Ils peuvent être ajoutés ici ultérieurement sans modifier feedback-service.
+  ml-service:
+    image: ilyesdelhoumi/ml-service:1.0
+    build:
+      context: ./Backend/Microservices/ml-service
+      dockerfile: Dockerfile
+    container_name: campusevents-ml-service
+    restart: on-failure
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    environment:
+      EUREKA_SERVER: http://eureka-server:8761/eureka
+      INSTANCE_IP: ml-service
+      PORT: 8086
+    ports:
+      - "8086:8086"
+    networks:
+      - campusevents-network
+
+  # =========================================================================
+  # API Gateway
+  # =========================================================================
+  api-gateway:
+    image: ilyesdelhoumi/api-gateway:1.0
+    build:
+      context: ./Backend/GateWay
+      dockerfile: Dockerfile
+    container_name: campusevents-api-gateway
+    restart: on-failure
+    depends_on:
+      - eureka-server
+      - keycloak
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    ports:
+      - "8088:8088"
+    networks:
+      - campusevents-network
 
 volumes:
   feedback_db_data:
+  registration_db_data:
 
 networks:
   campusevents-network:
