@@ -269,6 +269,24 @@ services:
     networks:
       - campusevents-network
 
+  # =========================================================================
+  # Frontend Angular (Nginx)
+  # =========================================================================
+  frontend:
+    image: ilyesdelhoumi/frontend:1.0
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: campusevents-frontend
+    restart: on-failure
+    depends_on:
+      - api-gateway
+      - keycloak
+    ports:
+      - "4200:4200"
+    networks:
+      - campusevents-network
+
 volumes:
   feedback_db_data:
   registration_db_data:

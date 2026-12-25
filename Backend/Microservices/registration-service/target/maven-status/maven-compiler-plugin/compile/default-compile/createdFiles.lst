@@ -1,0 +1,14 @@
+com\example\registration_service\service\RegistrationService.class
+com\example\registration_service\consumer\EventConsumer.class
+com\example\registration_service\repository\RegistrationRepository.class
+com\example\registration_service\RegistrationHealthIndicator.class
+com\example\registration_service\config\RabbitMQConfig.class
+com\example\registration_service\controller\TicketController.class
+com\example\registration_service\HelloController.class
+com\example\registration_service\repository\TicketRepository.class
+com\example\registration_service\config\OpenApiConfig.class
+com\example\registration_service\controller\RegistrationController.class
+com\example\registration_service\model\Registration.class
+com\example\registration_service\RegistrationServiceApplication.class
+com\example\registration_service\config\SecurityConfig.class
+com\example\registration_service\model\Ticket.class

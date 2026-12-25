@@ -1,0 +1,16 @@
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\client\ClubClient.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\client\VenueClient.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\OpenApiConfig.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\SecurityConfig.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\controller\CategoryController.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\controller\EventController.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\dto\ClubDTO.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\EventHealthIndicator.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\EventServiceApplication.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\HelloController.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\model\Category.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\model\Event.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\producer\EventProducer.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\repository\CategoryRepository.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\repository\EventRepository.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\service\EventService.java

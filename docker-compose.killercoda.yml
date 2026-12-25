@@ -234,6 +234,18 @@ services:
     networks:
       - campusevents-network
 
+  frontend:
+    image: ilyesdelhoumi/frontend:1.0
+    container_name: campusevents-frontend
+    restart: on-failure
+    depends_on:
+      - api-gateway
+      - keycloak
+    ports:
+      - "4200:4200"
+    networks:
+      - campusevents-network
+
 volumes:
   feedback_db_data:
   registration_db_data:

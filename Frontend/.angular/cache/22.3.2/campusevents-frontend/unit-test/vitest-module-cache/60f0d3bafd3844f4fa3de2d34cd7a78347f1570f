@@ -1,0 +1,890 @@
+__vite_ssr_exportName__("default", () => { try { return __vite_ssr_export_default__ } catch {} });
+const __vite_ssr_import_0__ = await __vite_ssr_import__("/chunk-EFV3TZQO.js", {"importedNames":["__async","__commonJS","__esm"]});
+const __vite_ssr_import_1__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Injectable","computed","signal"]});
+const __vite_ssr_import_2__ = await __vite_ssr_import__("/node_modules/keycloak-js/lib/keycloak.js", {"importedNames":["default"]});
+const __vite_ssr_import_3__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs");
+const __vite_ssr_import_4__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Component","inject","signal"]});
+const __vite_ssr_import_5__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/button.mjs", {"importedNames":["MatButtonModule"]});
+const __vite_ssr_import_6__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/divider.mjs", {"importedNames":["MatDividerModule"]});
+const __vite_ssr_import_7__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/icon.mjs", {"importedNames":["MatIconModule"]});
+const __vite_ssr_import_8__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/menu.mjs", {"importedNames":["MatMenuModule"]});
+const __vite_ssr_import_9__ = await __vite_ssr_import__("/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["RouterLink","RouterLinkActive"]});
+const __vite_ssr_import_10__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs");
+const __vite_ssr_import_11__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/button.mjs");
+const __vite_ssr_import_12__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/icon.mjs");
+const __vite_ssr_import_13__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/menu.mjs");
+const __vite_ssr_import_14__ = await __vite_ssr_import__("/node_modules/@angular/material/fesm2022/divider.mjs");
+const __vite_ssr_import_15__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs", {"importedNames":["Component"]});
+const __vite_ssr_import_16__ = await __vite_ssr_import__("/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["RouterOutlet"]});
+const __vite_ssr_import_17__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/core.mjs");
+const __vite_ssr_import_18__ = await __vite_ssr_import__("/node_modules/@angular/core/fesm2022/testing.mjs", {"importedNames":["TestBed"]});
+const __vite_ssr_import_19__ = await __vite_ssr_import__("/node_modules/@angular/router/fesm2022/router.mjs", {"importedNames":["provideRouter"]});
+
+// src/environments/environment.ts
+var environment;
+var init_environment = (0,__vite_ssr_import_0__.__esm)({ "src/environments/environment.ts"() {
+	environment = {
+		production: false,
+		apiUrl: "http://localhost:8088",
+		useDevProxy: true,
+		keycloak: {
+			url: "http://localhost:8080",
+			realm: "CampusEvents",
+			clientId: "campusevents-frontend"
+		}
+	};
+} });
+// src/app/core/auth/auth.service.ts
+
+
+
+var AuthService;
+var init_auth_service = (0,__vite_ssr_import_0__.__esm)({ "src/app/core/auth/auth.service.ts"() {
+	init_environment();
+	AuthService = class _AuthService {
+		keycloak = null;
+		isReady = (0,__vite_ssr_import_1__.signal)(false, ...ngDevMode ? [{ debugName: "isReady" }] : 
+		/* istanbul ignore next */
+		[]);
+		isAuthenticated = (0,__vite_ssr_import_1__.signal)(false, ...ngDevMode ? [{ debugName: "isAuthenticated" }] : 
+		/* istanbul ignore next */
+		[]);
+		keycloakAvailable = (0,__vite_ssr_import_1__.signal)(true, ...ngDevMode ? [{ debugName: "keycloakAvailable" }] : 
+		/* istanbul ignore next */
+		[]);
+		keycloakError = (0,__vite_ssr_import_1__.signal)(null, ...ngDevMode ? [{ debugName: "keycloakError" }] : 
+		/* istanbul ignore next */
+		[]);
+		currentUser = (0,__vite_ssr_import_1__.signal)(null, ...ngDevMode ? [{ debugName: "currentUser" }] : 
+		/* istanbul ignore next */
+		[]);
+		isAdmin = (0,__vite_ssr_import_1__.computed)(() => this.hasRole("admin"), ...ngDevMode ? [{ debugName: "isAdmin" }] : 
+		/* istanbul ignore next */
+		[]);
+		isClubManager = (0,__vite_ssr_import_1__.computed)(() => this.hasAnyRole([
+			"club_manager",
+			"manager",
+			"admin"
+		]), ...ngDevMode ? [{ debugName: "isClubManager" }] : 
+		/* istanbul ignore next */
+		[]);
+		displayName = (0,__vite_ssr_import_1__.computed)(() => {
+			const user = this.currentUser();
+			return user?.fullName || user?.username || "Invité";
+		}, ...ngDevMode ? [{ debugName: "displayName" }] : 
+		/* istanbul ignore next */
+		[]);
+		init() {
+			return (0,__vite_ssr_import_0__.__async)(this, null, function* () {
+				try {
+					this.keycloak = new __vite_ssr_import_2__.default({
+						url: environment.keycloak.url,
+						realm: environment.keycloak.realm,
+						clientId: environment.keycloak.clientId
+					});
+					this.keycloak.onTokenExpired = () => {
+						void this.refreshToken();
+					};
+					const authenticated = yield this.keycloak.init({
+						onLoad: "check-sso",
+						pkceMethod: "S256",
+						checkLoginIframe: false
+					});
+					this.isAuthenticated.set(authenticated);
+					this.keycloakAvailable.set(true);
+					this.keycloakError.set(null);
+					if (authenticated) {
+						this.syncUserFromToken();
+					}
+				} catch (err) {
+					this.keycloakAvailable.set(false);
+					this.keycloakError.set(err instanceof Error ? err.message : "Impossible d’initialiser Keycloak (vérifiez le client public dans Keycloak).");
+					this.isAuthenticated.set(false);
+					this.currentUser.set(null);
+				} finally {
+					this.isReady.set(true);
+				}
+			});
+		}
+		login(redirectPath) {
+			return (0,__vite_ssr_import_0__.__async)(this, null, function* () {
+				if (!this.keycloak) {
+					yield this.init();
+				};
+				if (!this.keycloak) {
+					return;
+				};
+				const redirectUri = redirectPath ? `${window.location.origin}${redirectPath.startsWith("/") ? "" : "/"}${redirectPath}` : window.location.origin;
+				yield this.keycloak.login({ redirectUri });
+			});
+		}
+		logout() {
+			return (0,__vite_ssr_import_0__.__async)(this, null, function* () {
+				this.isAuthenticated.set(false);
+				this.currentUser.set(null);
+				if (this.keycloak) {
+					yield this.keycloak.logout({ redirectUri: window.location.origin });
+				}
+			});
+		}
+		getValidToken() {
+			return (0,__vite_ssr_import_0__.__async)(this, null, function* () {
+				if (!this.keycloak || !this.keycloak.authenticated) {
+					return null;
+				};
+				try {
+					yield this.keycloak.updateToken(30);
+					this.syncUserFromToken();
+					return this.keycloak.token ?? null;
+				} catch (e) {
+					this.isAuthenticated.set(false);
+					this.currentUser.set(null);
+					return null;
+				}
+			});
+		}
+		refreshToken() {
+			return (0,__vite_ssr_import_0__.__async)(this, null, function* () {
+				yield this.getValidToken();
+			});
+		}
+		hasRole(role) {
+			const target = role.toLowerCase();
+			const user = this.currentUser();
+			return !!user?.roles.some((r) => r.toLowerCase() === target);
+		}
+		hasAnyRole(roles) {
+			return roles.some((r) => this.hasRole(r));
+		}
+		syncUserFromToken() {
+			const parsed = this.keycloak?.tokenParsed;
+			if (!parsed) {
+				this.currentUser.set(null);
+				return;
+			};
+			const realmAccess = parsed["realm_access"];
+			const resourceAccess = parsed["resource_access"];
+			const rolesSet = new Set(realmAccess?.roles ?? []);
+			if (resourceAccess) {
+				for (const clientEntry of Object.values(resourceAccess)) {
+					for (const r of clientEntry?.roles ?? []) {
+						rolesSet.add(r);
+					}
+				}
+			};
+			const username = String(parsed["preferred_username"] ?? parsed["sub"] ?? "etudiant");
+			const firstName = String(parsed["given_name"] ?? "");
+			const lastName = String(parsed["family_name"] ?? "");
+			const fullName = String(parsed["name"] ?? "").trim() || `${firstName} ${lastName}`.trim() || username;
+			const email = String(parsed["email"] ?? "");
+			const id = String(parsed["preferred_username"] ?? parsed["sub"] ?? username);
+			this.currentUser.set({
+				id,
+				username,
+				fullName,
+				email,
+				numericStudentId: this.computeNumericId(username),
+				roles: Array.from(rolesSet)
+			});
+		}
+		/**
+		* feedback-service attend un Long (@NotNull Long studentId).
+		* On dérive un entier positif stable depuis l'identifiant utilisateur Keycloak.
+		*/
+		computeNumericId(seed) {
+			let hash = 0;
+			for (let i = 0; i < seed.length; i++) {
+				hash = (hash * 31 + seed.charCodeAt(i)) % 1e6;
+			};
+			return Math.abs(hash) + 1;
+		}
+		static ɵfac = function AuthService_Factory(__ngFactoryType__) {
+			return new (__ngFactoryType__ || _AuthService)();
+		};
+		static ɵprov = /* @__PURE__ */ __vite_ssr_import_3__.ɵɵdefineInjectable({
+			token: _AuthService,
+			factory: _AuthService.ɵfac,
+			providedIn: "root"
+		});
+	};
+	(() => {
+		(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_3__.ɵsetClassMetadata(AuthService, [{
+			type: __vite_ssr_import_1__.Injectable,
+			args: [{ providedIn: "root" }]
+		}], null, null);
+	})();
+} });
+// src/app/shared/components/navbar.component.ts
+
+
+
+
+
+
+
+
+
+
+
+function NavbarComponent_Conditional_16_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 16);
+		__vite_ssr_import_10__.ɵɵtext(1, "Inscriptions");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(2, "a", 17);
+		__vite_ssr_import_10__.ɵɵtext(3, "Mes Billets");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_17_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 12);
+		__vite_ssr_import_10__.ɵɵtext(1, "Espace Club");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_18_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 18);
+		__vite_ssr_import_10__.ɵɵtext(1, "Admin");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(2, "a", 19);
+		__vite_ssr_import_10__.ɵɵtext(3, "IA / ML");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_20_For_16_Template(rf, ctx) {
+	if (rf & 1) {
+		__vite_ssr_import_10__.ɵɵelementStart(0, "span", 25);
+		__vite_ssr_import_10__.ɵɵtext(1);
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	};
+	if (rf & 2) {
+		const role_r2 = ctx.$implicit;
+		__vite_ssr_import_10__.ɵɵadvance();
+		__vite_ssr_import_10__.ɵɵtextInterpolate(role_r2);
+	}
+}
+function NavbarComponent_Conditional_20_Template(rf, ctx) {
+	if (rf & 1) {
+		const _r1 = __vite_ssr_import_10__.ɵɵgetCurrentView();
+		__vite_ssr_import_10__.ɵɵelementStart(0, "button", 20)(1, "span", 21);
+		__vite_ssr_import_10__.ɵɵtext(2);
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(3, "span", 22);
+		__vite_ssr_import_10__.ɵɵtext(4);
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(5, "mat-icon");
+		__vite_ssr_import_10__.ɵɵtext(6, "expand_more");
+		__vite_ssr_import_10__.ɵɵelementEnd()();
+		__vite_ssr_import_10__.ɵɵelementStart(7, "mat-menu", null, 0)(9, "div", 23)(10, "strong");
+		__vite_ssr_import_10__.ɵɵtext(11);
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(12, "small");
+		__vite_ssr_import_10__.ɵɵtext(13);
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(14, "div", 24);
+		__vite_ssr_import_10__.ɵɵrepeaterCreate(15, NavbarComponent_Conditional_20_For_16_Template, 2, 1, "span", 25, __vite_ssr_import_10__.ɵɵrepeaterTrackByIdentity);
+		__vite_ssr_import_10__.ɵɵelementEnd()();
+		__vite_ssr_import_10__.ɵɵelement(17, "mat-divider");
+		__vite_ssr_import_10__.ɵɵelementStart(18, "button", 26);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_20_Template_button_click_18_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r1);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.auth.logout());
+		});
+		__vite_ssr_import_10__.ɵɵelementStart(19, "mat-icon");
+		__vite_ssr_import_10__.ɵɵtext(20, "logout");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(21, "span");
+		__vite_ssr_import_10__.ɵɵtext(22, "Se déconnecter");
+		__vite_ssr_import_10__.ɵɵelementEnd()()();
+	};
+	if (rf & 2) {
+		const userMenu_r4 = __vite_ssr_import_10__.ɵɵreference(8);
+		const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+		__vite_ssr_import_10__.ɵɵproperty("matMenuTriggerFor", userMenu_r4);
+		__vite_ssr_import_10__.ɵɵadvance(2);
+		__vite_ssr_import_10__.ɵɵtextInterpolate(ctx_r2.initials());
+		__vite_ssr_import_10__.ɵɵadvance(2);
+		__vite_ssr_import_10__.ɵɵtextInterpolate(ctx_r2.auth.displayName());
+		__vite_ssr_import_10__.ɵɵadvance(7);
+		__vite_ssr_import_10__.ɵɵtextInterpolate(ctx_r2.auth.displayName());
+		__vite_ssr_import_10__.ɵɵadvance(2);
+		__vite_ssr_import_10__.ɵɵtextInterpolate(ctx_r2.auth.currentUser()?.email || ctx_r2.auth.currentUser()?.username);
+		__vite_ssr_import_10__.ɵɵadvance(2);
+		__vite_ssr_import_10__.ɵɵrepeater(ctx_r2.auth.currentUser()?.roles ?? __vite_ssr_import_10__.ɵɵpureFunction0(5, _c0));
+	}
+}
+function NavbarComponent_Conditional_21_Template(rf, ctx) {
+	if (rf & 1) {
+		const _r5 = __vite_ssr_import_10__.ɵɵgetCurrentView();
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 27);
+		__vite_ssr_import_10__.ɵɵtext(1, "Connexion");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(2, "button", 28);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_21_Template_button_click_2_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r5);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.auth.login());
+		});
+		__vite_ssr_import_10__.ɵɵtext(3, " Rejoindre ");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_25_Conditional_7_Template(rf, ctx) {
+	if (rf & 1) {
+		const _r7 = __vite_ssr_import_10__.ɵɵgetCurrentView();
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 33);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Conditional_7_Template_a_click_0_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r7);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext(2);
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(1, "Inscriptions");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(2, "a", 34);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Conditional_7_Template_a_click_2_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r7);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext(2);
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(3, "Mes Billets");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_25_Conditional_8_Template(rf, ctx) {
+	if (rf & 1) {
+		const _r8 = __vite_ssr_import_10__.ɵɵgetCurrentView();
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 35);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Conditional_8_Template_a_click_0_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r8);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext(2);
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(1, "Espace Club");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_25_Conditional_9_Template(rf, ctx) {
+	if (rf & 1) {
+		const _r9 = __vite_ssr_import_10__.ɵɵgetCurrentView();
+		__vite_ssr_import_10__.ɵɵelementStart(0, "a", 36);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Conditional_9_Template_a_click_0_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r9);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext(2);
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(1, "Admin");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(2, "a", 37);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Conditional_9_Template_a_click_2_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r9);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext(2);
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(3, "IA / ML");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	}
+}
+function NavbarComponent_Conditional_25_Template(rf, ctx) {
+	if (rf & 1) {
+		const _r6 = __vite_ssr_import_10__.ɵɵgetCurrentView();
+		__vite_ssr_import_10__.ɵɵelementStart(0, "div", 15)(1, "a", 29);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Template_a_click_1_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r6);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(2, "Événements");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(3, "a", 30);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Template_a_click_3_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r6);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(4, "Clubs");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵelementStart(5, "a", 31);
+		__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Conditional_25_Template_a_click_5_listener() {
+			__vite_ssr_import_10__.ɵɵrestoreView(_r6);
+			const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+			return __vite_ssr_import_10__.ɵɵresetView(ctx_r2.mobileOpen.set(false));
+		});
+		__vite_ssr_import_10__.ɵɵtext(6, "Salles");
+		__vite_ssr_import_10__.ɵɵelementEnd();
+		__vite_ssr_import_10__.ɵɵconditionalCreate(7, NavbarComponent_Conditional_25_Conditional_7_Template, 4, 0);
+		__vite_ssr_import_10__.ɵɵconditionalCreate(8, NavbarComponent_Conditional_25_Conditional_8_Template, 2, 0, "a", 32);
+		__vite_ssr_import_10__.ɵɵconditionalCreate(9, NavbarComponent_Conditional_25_Conditional_9_Template, 4, 0);
+		__vite_ssr_import_10__.ɵɵelementEnd();
+	};
+	if (rf & 2) {
+		const ctx_r2 = __vite_ssr_import_10__.ɵɵnextContext();
+		__vite_ssr_import_10__.ɵɵadvance(7);
+		__vite_ssr_import_10__.ɵɵconditional(ctx_r2.auth.isAuthenticated() ? 7 : -1);
+		__vite_ssr_import_10__.ɵɵadvance();
+		__vite_ssr_import_10__.ɵɵconditional(ctx_r2.auth.isClubManager() ? 8 : -1);
+		__vite_ssr_import_10__.ɵɵadvance();
+		__vite_ssr_import_10__.ɵɵconditional(ctx_r2.auth.isAdmin() ? 9 : -1);
+	}
+}
+var _c0, NavbarComponent;
+var init_navbar_component = (0,__vite_ssr_import_0__.__esm)({ "src/app/shared/components/navbar.component.ts"() {
+	init_auth_service();
+	_c0 = () => [];
+	NavbarComponent = class _NavbarComponent {
+		auth = (0,__vite_ssr_import_4__.inject)(AuthService);
+		mobileOpen = (0,__vite_ssr_import_4__.signal)(false, ...ngDevMode ? [{ debugName: "mobileOpen" }] : 
+		/* istanbul ignore next */
+		[]);
+		initials() {
+			const name = this.auth.displayName().trim();
+			return name ? name.slice(0, 2).toUpperCase() : "CE";
+		}
+		static ɵfac = function NavbarComponent_Factory(__ngFactoryType__) {
+			return new (__ngFactoryType__ || _NavbarComponent)();
+		};
+		static ɵcmp = /* @__PURE__ */ __vite_ssr_import_10__.ɵɵdefineComponent({
+			type: _NavbarComponent,
+			selectors: [["app-navbar"]],
+			decls: 26,
+			vars: 6,
+			consts: [
+				["userMenu", "matMenu"],
+				[1, "ce-navbar"],
+				[1, "toolbar-inner"],
+				[
+					"routerLink",
+					"/",
+					1,
+					"brand"
+				],
+				[
+					"src",
+					"images/campus-logo.jpg",
+					"alt",
+					"Logo CampusEvents",
+					1,
+					"brand-logo"
+				],
+				[1, "brand-wordmark"],
+				[1, "brand-main"],
+				[1, "brand-sub"],
+				[
+					"aria-label",
+					"Navigation principale",
+					1,
+					"nav-links"
+				],
+				[
+					"routerLink",
+					"/events",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"routerLink",
+					"/clubs",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"routerLink",
+					"/venues",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"routerLink",
+					"/club",
+					"routerLinkActive",
+					"active-link"
+				],
+				[1, "user-actions"],
+				[
+					"mat-icon-button",
+					"",
+					"aria-label",
+					"Menu mobile",
+					1,
+					"mobile-toggle",
+					3,
+					"click"
+				],
+				[1, "mobile-drawer"],
+				[
+					"routerLink",
+					"/student/registrations",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"routerLink",
+					"/student/tickets",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"routerLink",
+					"/admin",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"routerLink",
+					"/ml",
+					"routerLinkActive",
+					"active-link"
+				],
+				[
+					"mat-button",
+					"",
+					1,
+					"user-pill",
+					3,
+					"matMenuTriggerFor"
+				],
+				[1, "avatar-dot"],
+				[1, "username-label"],
+				[1, "menu-header"],
+				[1, "role-tags"],
+				[1, "role-tag"],
+				[
+					"mat-menu-item",
+					"",
+					3,
+					"click"
+				],
+				[
+					"mat-stroked-button",
+					"",
+					"routerLink",
+					"/login",
+					1,
+					"login-btn"
+				],
+				[
+					"mat-flat-button",
+					"",
+					1,
+					"ce-btn-gradient",
+					"join-btn",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/events",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/clubs",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/venues",
+					3,
+					"click"
+				],
+				["routerLink", "/club"],
+				[
+					"routerLink",
+					"/student/registrations",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/student/tickets",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/club",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/admin",
+					3,
+					"click"
+				],
+				[
+					"routerLink",
+					"/ml",
+					3,
+					"click"
+				]
+			],
+			template: function NavbarComponent_Template(rf, ctx) {
+				if (rf & 1) {
+					__vite_ssr_import_10__.ɵɵelementStart(0, "header", 1)(1, "div", 2)(2, "a", 3);
+					__vite_ssr_import_10__.ɵɵelement(3, "img", 4);
+					__vite_ssr_import_10__.ɵɵelementStart(4, "div", 5)(5, "span", 6);
+					__vite_ssr_import_10__.ɵɵtext(6, "CAMPUS");
+					__vite_ssr_import_10__.ɵɵelementEnd();
+					__vite_ssr_import_10__.ɵɵelementStart(7, "span", 7);
+					__vite_ssr_import_10__.ɵɵtext(8, "EVENTS");
+					__vite_ssr_import_10__.ɵɵelementEnd()()();
+					__vite_ssr_import_10__.ɵɵelementStart(9, "nav", 8)(10, "a", 9);
+					__vite_ssr_import_10__.ɵɵtext(11, "Événements");
+					__vite_ssr_import_10__.ɵɵelementEnd();
+					__vite_ssr_import_10__.ɵɵelementStart(12, "a", 10);
+					__vite_ssr_import_10__.ɵɵtext(13, "Clubs");
+					__vite_ssr_import_10__.ɵɵelementEnd();
+					__vite_ssr_import_10__.ɵɵelementStart(14, "a", 11);
+					__vite_ssr_import_10__.ɵɵtext(15, "Salles");
+					__vite_ssr_import_10__.ɵɵelementEnd();
+					__vite_ssr_import_10__.ɵɵconditionalCreate(16, NavbarComponent_Conditional_16_Template, 4, 0);
+					__vite_ssr_import_10__.ɵɵconditionalCreate(17, NavbarComponent_Conditional_17_Template, 2, 0, "a", 12);
+					__vite_ssr_import_10__.ɵɵconditionalCreate(18, NavbarComponent_Conditional_18_Template, 4, 0);
+					__vite_ssr_import_10__.ɵɵelementEnd();
+					__vite_ssr_import_10__.ɵɵelementStart(19, "div", 13);
+					__vite_ssr_import_10__.ɵɵconditionalCreate(20, NavbarComponent_Conditional_20_Template, 23, 6)(21, NavbarComponent_Conditional_21_Template, 4, 0);
+					__vite_ssr_import_10__.ɵɵelementStart(22, "button", 14);
+					__vite_ssr_import_10__.ɵɵlistener("click", function NavbarComponent_Template_button_click_22_listener() {
+						return ctx.mobileOpen.set(!ctx.mobileOpen());
+					});
+					__vite_ssr_import_10__.ɵɵelementStart(23, "mat-icon");
+					__vite_ssr_import_10__.ɵɵtext(24);
+					__vite_ssr_import_10__.ɵɵelementEnd()()()();
+					__vite_ssr_import_10__.ɵɵconditionalCreate(25, NavbarComponent_Conditional_25_Template, 10, 3, "div", 15);
+					__vite_ssr_import_10__.ɵɵelementEnd();
+				};
+				if (rf & 2) {
+					__vite_ssr_import_10__.ɵɵadvance(16);
+					__vite_ssr_import_10__.ɵɵconditional(ctx.auth.isAuthenticated() ? 16 : -1);
+					__vite_ssr_import_10__.ɵɵadvance();
+					__vite_ssr_import_10__.ɵɵconditional(ctx.auth.isClubManager() ? 17 : -1);
+					__vite_ssr_import_10__.ɵɵadvance();
+					__vite_ssr_import_10__.ɵɵconditional(ctx.auth.isAdmin() ? 18 : -1);
+					__vite_ssr_import_10__.ɵɵadvance(2);
+					__vite_ssr_import_10__.ɵɵconditional(ctx.auth.isAuthenticated() ? 20 : 21);
+					__vite_ssr_import_10__.ɵɵadvance(4);
+					__vite_ssr_import_10__.ɵɵtextInterpolate(ctx.mobileOpen() ? "close" : "menu");
+					__vite_ssr_import_10__.ɵɵadvance();
+					__vite_ssr_import_10__.ɵɵconditional(ctx.mobileOpen() ? 25 : -1);
+				}
+			},
+			dependencies: [
+				__vite_ssr_import_9__.RouterLink,
+				__vite_ssr_import_9__.RouterLinkActive,
+				__vite_ssr_import_5__.MatButtonModule,
+				__vite_ssr_import_11__.MatButton,
+				__vite_ssr_import_11__.MatIconButton,
+				__vite_ssr_import_7__.MatIconModule,
+				__vite_ssr_import_12__.MatIcon,
+				__vite_ssr_import_8__.MatMenuModule,
+				__vite_ssr_import_13__.MatMenu,
+				__vite_ssr_import_13__.MatMenuItem,
+				__vite_ssr_import_13__.MatMenuTrigger,
+				__vite_ssr_import_6__.MatDividerModule,
+				__vite_ssr_import_14__.MatDivider
+			],
+			styles: ["\n.ce-navbar[_ngcontent-%COMP%] {\n  position: sticky;\n  top: 0;\n  z-index: 1000;\n  background: rgba(255, 255, 255, 0.9);\n  -webkit-backdrop-filter: blur(14px);\n  backdrop-filter: blur(14px);\n  border-bottom: 1px solid #e2e8f0;\n}\n.toolbar-inner[_ngcontent-%COMP%] {\n  max-width: 1320px;\n  margin: 0 auto;\n  height: 70px;\n  padding: 0 24px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n}\n.brand[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  text-decoration: none;\n  color: #0f172a;\n}\n.brand-logo[_ngcontent-%COMP%] {\n  width: 44px;\n  height: 44px;\n  object-fit: contain;\n  mix-blend-mode: multiply;\n}\n.brand-wordmark[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  line-height: 1;\n}\n.brand-main[_ngcontent-%COMP%] {\n  font-weight: 800;\n  font-size: 1.05rem;\n  letter-spacing: 0.04em;\n  color: #1e293b;\n}\n.brand-sub[_ngcontent-%COMP%] {\n  font-size: 0.6rem;\n  font-weight: 600;\n  letter-spacing: 0.32em;\n  color: #64748b;\n  margin-top: 2px;\n}\n.nav-links[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.nav-links[_ngcontent-%COMP%]   a[_ngcontent-%COMP%] {\n  position: relative;\n  text-decoration: none;\n  color: #475569;\n  font-weight: 500;\n  font-size: 0.93rem;\n  padding: 8px 2px;\n  transition: color 0.15s ease;\n}\n.nav-links[_ngcontent-%COMP%]   a[_ngcontent-%COMP%]:hover, \n.nav-links[_ngcontent-%COMP%]   a.active-link[_ngcontent-%COMP%] {\n  color: #0f172a;\n  font-weight: 600;\n}\n.nav-links[_ngcontent-%COMP%]   a.active-link[_ngcontent-%COMP%]::after {\n  content: \"\";\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: -2px;\n  height: 3px;\n  border-radius: 999px;\n  background: var(--%NS%ce-gradient);\n}\n.user-actions[_ngcontent-%COMP%] {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.user-pill[_ngcontent-%COMP%] {\n  border-radius: 999px;\n  border: 1px solid #e2e8f0;\n  background: #ffffff;\n  padding: 4px 12px 4px 6px;\n  height: 40px;\n}\n.avatar-dot[_ngcontent-%COMP%] {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 50%;\n  background: var(--%NS%ce-gradient);\n  color: #ffffff;\n  font-size: 0.78rem;\n  font-weight: 700;\n  margin-right: 8px;\n}\n.login-btn[_ngcontent-%COMP%] {\n  border-radius: 10px;\n}\n.join-btn[_ngcontent-%COMP%] {\n  height: 38px;\n  padding: 0 18px !important;\n}\n.menu-header[_ngcontent-%COMP%] {\n  padding: 12px 16px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  max-width: 260px;\n}\n.role-tags[_ngcontent-%COMP%] {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 4px;\n}\n.role-tag[_ngcontent-%COMP%] {\n  font-size: 0.7rem;\n  background: #fce7f3;\n  color: #be185d;\n  padding: 2px 7px;\n  border-radius: 6px;\n  font-weight: 600;\n}\n.mobile-toggle[_ngcontent-%COMP%] {\n  display: none;\n}\n.mobile-drawer[_ngcontent-%COMP%] {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 12px 24px 16px;\n  background: #ffffff;\n  border-top: 1px solid #f1f5f9;\n}\n.mobile-drawer[_ngcontent-%COMP%]   a[_ngcontent-%COMP%] {\n  text-decoration: none;\n  color: #1e293b;\n  font-weight: 500;\n  padding: 8px 0;\n}\n@media (max-width: 980px) {\n  .nav-links[_ngcontent-%COMP%], \n   .username-label[_ngcontent-%COMP%], \n   .join-btn[_ngcontent-%COMP%] {\n    display: none;\n  }\n  .mobile-toggle[_ngcontent-%COMP%] {\n    display: inline-flex;\n  }\n}"]
+		});
+	};
+	(() => {
+		(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_10__.ɵsetClassMetadata(NavbarComponent, [{
+			type: __vite_ssr_import_4__.Component,
+			args: [{
+				selector: "app-navbar",
+				standalone: true,
+				imports: [
+					__vite_ssr_import_9__.RouterLink,
+					__vite_ssr_import_9__.RouterLinkActive,
+					__vite_ssr_import_5__.MatButtonModule,
+					__vite_ssr_import_7__.MatIconModule,
+					__vite_ssr_import_8__.MatMenuModule,
+					__vite_ssr_import_6__.MatDividerModule
+				],
+				template: `
+    <header class="ce-navbar">
+      <div class="toolbar-inner">
+        <a routerLink="/" class="brand">
+          <img src="images/campus-logo.jpg" alt="Logo CampusEvents" class="brand-logo" />
+          <div class="brand-wordmark">
+            <span class="brand-main">CAMPUS</span>
+            <span class="brand-sub">EVENTS</span>
+          </div>
+        </a>
+
+        <nav class="nav-links" aria-label="Navigation principale">
+          <a routerLink="/events" routerLinkActive="active-link">\xC9v\xE9nements</a>
+          <a routerLink="/clubs" routerLinkActive="active-link">Clubs</a>
+          <a routerLink="/venues" routerLinkActive="active-link">Salles</a>
+
+          @if (auth.isAuthenticated()) {
+            <a routerLink="/student/registrations" routerLinkActive="active-link">Inscriptions</a>
+            <a routerLink="/student/tickets" routerLinkActive="active-link">Mes Billets</a>
+          }
+
+          @if (auth.isClubManager()) {
+            <a routerLink="/club" routerLinkActive="active-link">Espace Club</a>
+          }
+
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" routerLinkActive="active-link">Admin</a>
+            <a routerLink="/ml" routerLinkActive="active-link">IA / ML</a>
+          }
+        </nav>
+
+        <div class="user-actions">
+          @if (auth.isAuthenticated()) {
+            <button mat-button [matMenuTriggerFor]="userMenu" class="user-pill">
+              <span class="avatar-dot">{{ initials() }}</span>
+              <span class="username-label">{{ auth.displayName() }}</span>
+              <mat-icon>expand_more</mat-icon>
+            </button>
+            <mat-menu #userMenu="matMenu">
+              <div class="menu-header">
+                <strong>{{ auth.displayName() }}</strong>
+                <small>{{ auth.currentUser()?.email || auth.currentUser()?.username }}</small>
+                <div class="role-tags">
+                  @for (role of auth.currentUser()?.roles ?? []; track role) {
+                    <span class="role-tag">{{ role }}</span>
+                  }
+                </div>
+              </div>
+              <mat-divider />
+              <button mat-menu-item (click)="auth.logout()">
+                <mat-icon>logout</mat-icon>
+                <span>Se d\xE9connecter</span>
+              </button>
+            </mat-menu>
+          } @else {
+            <a mat-stroked-button routerLink="/login" class="login-btn">Connexion</a>
+            <button mat-flat-button class="ce-btn-gradient join-btn" (click)="auth.login()">
+              Rejoindre
+            </button>
+          }
+
+          <button
+            mat-icon-button
+            class="mobile-toggle"
+            aria-label="Menu mobile"
+            (click)="mobileOpen.set(!mobileOpen())"
+          >
+            <mat-icon>{{ mobileOpen() ? 'close' : 'menu' }}</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      @if (mobileOpen()) {
+        <div class="mobile-drawer">
+          <a routerLink="/events" (click)="mobileOpen.set(false)">\xC9v\xE9nements</a>
+          <a routerLink="/clubs" (click)="mobileOpen.set(false)">Clubs</a>
+          <a routerLink="/venues" (click)="mobileOpen.set(false)">Salles</a>
+          @if (auth.isAuthenticated()) {
+            <a routerLink="/student/registrations" (click)="mobileOpen.set(false)">Inscriptions</a>
+            <a routerLink="/student/tickets" (click)="mobileOpen.set(false)">Mes Billets</a>
+          }
+          @if (auth.isClubManager()) {
+            <a routerLink="/club" (click)="mobileOpen.set(false)">Espace Club</a>
+          }
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" (click)="mobileOpen.set(false)">Admin</a>
+            <a routerLink="/ml" (click)="mobileOpen.set(false)">IA / ML</a>
+          }
+        </div>
+      }
+    </header>
+  `,
+				styles: ["/* angular:styles/component:scss;d5fdd5d53572cf2d;C:\\Users\\delho\\IdeaProjects\\CampusEvents\\Frontend\\src\\app\\shared\\components\\navbar.component.ts */\n.ce-navbar {\n  position: sticky;\n  top: 0;\n  z-index: 1000;\n  background: rgba(255, 255, 255, 0.9);\n  -webkit-backdrop-filter: blur(14px);\n  backdrop-filter: blur(14px);\n  border-bottom: 1px solid #e2e8f0;\n}\n.toolbar-inner {\n  max-width: 1320px;\n  margin: 0 auto;\n  height: 70px;\n  padding: 0 24px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n}\n.brand {\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  text-decoration: none;\n  color: #0f172a;\n}\n.brand-logo {\n  width: 44px;\n  height: 44px;\n  object-fit: contain;\n  mix-blend-mode: multiply;\n}\n.brand-wordmark {\n  display: flex;\n  flex-direction: column;\n  line-height: 1;\n}\n.brand-main {\n  font-weight: 800;\n  font-size: 1.05rem;\n  letter-spacing: 0.04em;\n  color: #1e293b;\n}\n.brand-sub {\n  font-size: 0.6rem;\n  font-weight: 600;\n  letter-spacing: 0.32em;\n  color: #64748b;\n  margin-top: 2px;\n}\n.nav-links {\n  display: flex;\n  align-items: center;\n  gap: 20px;\n}\n.nav-links a {\n  position: relative;\n  text-decoration: none;\n  color: #475569;\n  font-weight: 500;\n  font-size: 0.93rem;\n  padding: 8px 2px;\n  transition: color 0.15s ease;\n}\n.nav-links a:hover,\n.nav-links a.active-link {\n  color: #0f172a;\n  font-weight: 600;\n}\n.nav-links a.active-link::after {\n  content: \"\";\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: -2px;\n  height: 3px;\n  border-radius: 999px;\n  background: var(--ce-gradient);\n}\n.user-actions {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.user-pill {\n  border-radius: 999px;\n  border: 1px solid #e2e8f0;\n  background: #ffffff;\n  padding: 4px 12px 4px 6px;\n  height: 40px;\n}\n.avatar-dot {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  border-radius: 50%;\n  background: var(--ce-gradient);\n  color: #ffffff;\n  font-size: 0.78rem;\n  font-weight: 700;\n  margin-right: 8px;\n}\n.login-btn {\n  border-radius: 10px;\n}\n.join-btn {\n  height: 38px;\n  padding: 0 18px !important;\n}\n.menu-header {\n  padding: 12px 16px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  max-width: 260px;\n}\n.role-tags {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  margin-top: 4px;\n}\n.role-tag {\n  font-size: 0.7rem;\n  background: #fce7f3;\n  color: #be185d;\n  padding: 2px 7px;\n  border-radius: 6px;\n  font-weight: 600;\n}\n.mobile-toggle {\n  display: none;\n}\n.mobile-drawer {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  padding: 12px 24px 16px;\n  background: #ffffff;\n  border-top: 1px solid #f1f5f9;\n}\n.mobile-drawer a {\n  text-decoration: none;\n  color: #1e293b;\n  font-weight: 500;\n  padding: 8px 0;\n}\n@media (max-width: 980px) {\n  .nav-links,\n  .username-label,\n  .join-btn {\n    display: none;\n  }\n  .mobile-toggle {\n    display: inline-flex;\n  }\n}\n"]
+			}]
+		}], null, null);
+	})();
+	(() => {
+		(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_10__.ɵsetClassDebugInfo(NavbarComponent, {
+			className: "NavbarComponent",
+			filePath: "src/app/shared/components/navbar.component.ts",
+			lineNumber: 275
+		});
+	})();
+} });
+// src/app/app.ts
+
+
+
+var App;
+var init_app = (0,__vite_ssr_import_0__.__esm)({ "src/app/app.ts"() {
+	init_navbar_component();
+	App = class _App {
+		static ɵfac = function App_Factory(__ngFactoryType__) {
+			return new (__ngFactoryType__ || _App)();
+		};
+		static ɵcmp = /* @__PURE__ */ __vite_ssr_import_17__.ɵɵdefineComponent({
+			type: _App,
+			selectors: [["app-root"]],
+			decls: 3,
+			vars: 0,
+			consts: [[1, "main-shell"]],
+			template: function App_Template(rf, ctx) {
+				if (rf & 1) {
+					__vite_ssr_import_17__.ɵɵelement(0, "app-navbar");
+					__vite_ssr_import_17__.ɵɵelementStart(1, "main", 0);
+					__vite_ssr_import_17__.ɵɵelement(2, "router-outlet");
+					__vite_ssr_import_17__.ɵɵelementEnd();
+				}
+			},
+			dependencies: [__vite_ssr_import_16__.RouterOutlet, NavbarComponent],
+			styles: ["\n.main-shell[_ngcontent-%COMP%] {\n  min-height: calc(100vh - 64px);\n}"]
+		});
+	};
+	(() => {
+		(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_17__.ɵsetClassMetadata(App, [{
+			type: __vite_ssr_import_15__.Component,
+			args: [{
+				imports: [__vite_ssr_import_16__.RouterOutlet, NavbarComponent],
+				selector: "app-root",
+				template: "<app-navbar />\r\n<main class=\"main-shell\">\r\n  <router-outlet />\r\n</main>\r\n",
+				styles: ["/* src/app/app.scss */\n.main-shell {\n  min-height: calc(100vh - 64px);\n}\n"]
+			}]
+		}], null, null);
+	})();
+	(() => {
+		(typeof ngDevMode === "undefined" || ngDevMode) && __vite_ssr_import_17__.ɵsetClassDebugInfo(App, {
+			className: "App",
+			filePath: "src/app/app.ts",
+			lineNumber: 11
+		});
+	})();
+} });
+// src/app/app.spec.ts
+
+
+var require_app_spec = (0,__vite_ssr_import_0__.__commonJS)({ "src/app/app.spec.ts"(exports) {
+	init_app();
+	describe("App", () => {
+		beforeEach(() => (0,__vite_ssr_import_0__.__async)(null, null, function* () {
+			yield __vite_ssr_import_18__.TestBed.configureTestingModule({
+				imports: [App],
+				providers: [(0,__vite_ssr_import_19__.provideRouter)([])]
+			}).compileComponents();
+		}));
+		it("should create the app", () => {
+			const fixture = __vite_ssr_import_18__.TestBed.createComponent(App);
+			const app = fixture.componentInstance;
+			expect(app).toBeTruthy();
+		});
+		it("should render navbar brand", () => {
+			const fixture = __vite_ssr_import_18__.TestBed.createComponent(App);
+			fixture.detectChanges();
+			const compiled = fixture.nativeElement;
+			expect(compiled.textContent).toContain("CAMPUS");
+		});
+	});
+} });
+const __vite_ssr_export_default__ = require_app_spec();
+//# debugId=9c5201ee-5165-545e-92a1-c835f9b27762
+//# sourceMappingURL=spec-app-app.js.map
+
+//# vitestCache=W3siZmlsZSI6IjEiLCJpZCI6IjEiLCJpbXBvcnRzIjoiMiIsIm1hcHBpbmdzIjpmYWxzZSwiZGVwcyI6IjMiLCJkeW5hbWljRGVwcyI6IjQiLCJzdGF0aWNNb2NrcyI6bnVsbCwiaGFzQ292ZXJhZ2VEYXRhIjpmYWxzZX0sIkM6L1VzZXJzL2RlbGhvL0lkZWFQcm9qZWN0cy9DYW1wdXNFdmVudHMvRnJvbnRlbmQvc3JjL2FwcC9hcHAuc3BlYy50cyIseyJ1cmxzIjoiNSIsImlkcyI6IjYifSxbIjciLCI4IiwiOSIsIjEwIiwiMTEiLCIxMiIsIjEzIiwiMTQiLCIxNSJdLFtdLFsiNyIsIjgiLCI5IiwiMTAiLCIxMSIsIjEyIiwiMTMiLCIxNCIsIjE1Il0se30sIi9jaHVuay1FRlYzVFpRTy5qcyIsIi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi9jb3JlLm1qcyIsIi9ub2RlX21vZHVsZXMva2V5Y2xvYWstanMvbGliL2tleWNsb2FrLmpzIiwiL25vZGVfbW9kdWxlcy9AYW5ndWxhci9tYXRlcmlhbC9mZXNtMjAyMi9idXR0b24ubWpzIiwiL25vZGVfbW9kdWxlcy9AYW5ndWxhci9tYXRlcmlhbC9mZXNtMjAyMi9kaXZpZGVyLm1qcyIsIi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvbWF0ZXJpYWwvZmVzbTIwMjIvaWNvbi5tanMiLCIvbm9kZV9tb2R1bGVzL0Bhbmd1bGFyL21hdGVyaWFsL2Zlc20yMDIyL21lbnUubWpzIiwiL25vZGVfbW9kdWxlcy9AYW5ndWxhci9yb3V0ZXIvZmVzbTIwMjIvcm91dGVyLm1qcyIsIi9ub2RlX21vZHVsZXMvQGFuZ3VsYXIvY29yZS9mZXNtMjAyMi90ZXN0aW5nLm1qcyJd
+//# vitestSourceMap={"version":3,"mappings":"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","names":["\\u0275fac","\\u0275\\u0275elementStart","\\u0275\\u0275text","\\u0275\\u0275elementEnd","\\u0275\\u0275advance","\\u0275\\u0275textInterpolate","\\u0275\\u0275repeaterCreate","\\u0275\\u0275repeaterTrackByIdentity","\\u0275\\u0275element","\\u0275\\u0275listener","\\u0275\\u0275restoreView","\\u0275\\u0275nextContext","\\u0275\\u0275resetView","\\u0275\\u0275property","\\u0275\\u0275repeater","\\u0275\\u0275pureFunction0","\\u0275\\u0275conditionalCreate","\\u0275\\u0275conditional","signal","Component"],"ignoreList":[],"sources":["core/auth/auth.service.ts","shared/components/navbar.component.ts","app.ts","app.spec.ts","../environments/environment.ts","app.html"],"sourcesContent":["import { Injectable, computed, signal } from '@angular/core';\nimport Keycloak from 'keycloak-js';\nimport { environment } from '../../../environments/environment';\n\nexport interface AuthUser {\n  id: string;\n  username: string;\n  fullName: string;\n  email: string;\n  numericStudentId: number;\n  roles: string[];\n}\n\n@Injectable({ providedIn: 'root' })\nexport class AuthService {\n  private keycloak: Keycloak | null = null;\n\n  readonly isReady = signal(false);\n  readonly isAuthenticated = signal(false);\n  readonly keycloakAvailable = signal(true);\n  readonly keycloakError = signal<string | null>(null);\n  readonly currentUser = signal<AuthUser | null>(null);\n\n  readonly isAdmin = computed(() => this.hasRole('admin'));\n  readonly isClubManager = computed(() => this.hasAnyRole(['club_manager', 'manager', 'admin']));\n  readonly displayName = computed(() => {\n    const user = this.currentUser();\n    return user?.fullName || user?.username || 'Invité';\n  });\n\n  async init(): Promise<void> {\n    try {\n      this.keycloak = new Keycloak({\n        url: environment.keycloak.url,\n        realm: environment.keycloak.realm,\n        clientId: environment.keycloak.clientId,\n      });\n\n      this.keycloak.onTokenExpired = () => {\n        void this.refreshToken();\n      };\n\n      const authenticated = await this.keycloak.init({\n        onLoad: 'check-sso',\n        pkceMethod: 'S256',\n        checkLoginIframe: false,\n      });\n\n      this.isAuthenticated.set(authenticated);\n      this.keycloakAvailable.set(true);\n      this.keycloakError.set(null);\n\n      if (authenticated) {\n        this.syncUserFromToken();\n      }\n    } catch (err) {\n      this.keycloakAvailable.set(false);\n      this.keycloakError.set(\n        err instanceof Error\n          ? err.message\n          : 'Impossible d’initialiser Keycloak (vérifiez le client public dans Keycloak).'\n      );\n      this.isAuthenticated.set(false);\n      this.currentUser.set(null);\n    } finally {\n      this.isReady.set(true);\n    }\n  }\n\n  async login(redirectPath?: string): Promise<void> {\n    if (!this.keycloak) {\n      await this.init();\n    }\n    if (!this.keycloak) {\n      return;\n    }\n    const redirectUri = redirectPath\n      ? `${window.location.origin}${redirectPath.startsWith('/') ? '' : '/'}${redirectPath}`\n      : window.location.origin;\n\n    await this.keycloak.login({ redirectUri });\n  }\n\n  async logout(): Promise<void> {\n    this.isAuthenticated.set(false);\n    this.currentUser.set(null);\n    if (this.keycloak) {\n      await this.keycloak.logout({ redirectUri: window.location.origin });\n    }\n  }\n\n  async getValidToken(): Promise<string | null> {\n    if (!this.keycloak || !this.keycloak.authenticated) {\n      return null;\n    }\n    try {\n      await this.keycloak.updateToken(30);\n      this.syncUserFromToken();\n      return this.keycloak.token ?? null;\n    } catch {\n      this.isAuthenticated.set(false);\n      this.currentUser.set(null);\n      return null;\n    }\n  }\n\n  private async refreshToken(): Promise<void> {\n    await this.getValidToken();\n  }\n\n  hasRole(role: string): boolean {\n    const target = role.toLowerCase();\n    const user = this.currentUser();\n    return !!user?.roles.some((r) => r.toLowerCase() === target);\n  }\n\n  hasAnyRole(roles: string[]): boolean {\n    return roles.some((r) => this.hasRole(r));\n  }\n\n  private syncUserFromToken(): void {\n    const parsed = this.keycloak?.tokenParsed as Record<string, unknown> | undefined;\n    if (!parsed) {\n      this.currentUser.set(null);\n      return;\n    }\n\n    const realmAccess = parsed['realm_access'] as { roles?: string[] } | undefined;\n    const resourceAccess = parsed['resource_access'] as Record<string, { roles?: string[] }> | undefined;\n\n    const rolesSet = new Set<string>(realmAccess?.roles ?? []);\n    if (resourceAccess) {\n      for (const clientEntry of Object.values(resourceAccess)) {\n        for (const r of clientEntry?.roles ?? []) {\n          rolesSet.add(r);\n        }\n      }\n    }\n\n    const username = String(parsed['preferred_username'] ?? parsed['sub'] ?? 'etudiant');\n    const firstName = String(parsed['given_name'] ?? '');\n    const lastName = String(parsed['family_name'] ?? '');\n    const fullName =\n      String(parsed['name'] ?? '').trim() ||\n      `${firstName} ${lastName}`.trim() ||\n      username;\n    const email = String(parsed['email'] ?? '');\n    const id = String(parsed['preferred_username'] ?? parsed['sub'] ?? username);\n\n    this.currentUser.set({\n      id,\n      username,\n      fullName,\n      email,\n      numericStudentId: this.computeNumericId(username),\n      roles: Array.from(rolesSet),\n    });\n  }\n\n  /**\n   * feedback-service attend un Long (@NotNull Long studentId).\n   * On dérive un entier positif stable depuis l'identifiant utilisateur Keycloak.\n   */\n  private computeNumericId(seed: string): number {\n    let hash = 0;\n    for (let i = 0; i < seed.length; i++) {\n      hash = (hash * 31 + seed.charCodeAt(i)) % 1000000;\n    }\n    return Math.abs(hash) + 1;\n  }\n}\n","import { Component, inject, signal } from '@angular/core';\nimport { MatButtonModule } from '@angular/material/button';\nimport { MatDividerModule } from '@angular/material/divider';\nimport { MatIconModule } from '@angular/material/icon';\nimport { MatMenuModule } from '@angular/material/menu';\nimport { RouterLink, RouterLinkActive } from '@angular/router';\nimport { AuthService } from '../../core/auth/auth.service';\n\n@Component({\n  selector: 'app-navbar',\n  standalone: true,\n  imports: [\n    RouterLink,\n    RouterLinkActive,\n    MatButtonModule,\n    MatIconModule,\n    MatMenuModule,\n    MatDividerModule,\n  ],\n  template: `\n    <header class=\"ce-navbar\">\n      <div class=\"toolbar-inner\">\n        <a routerLink=\"/\" class=\"brand\">\n          <img src=\"images/campus-logo.jpg\" alt=\"Logo CampusEvents\" class=\"brand-logo\" />\n          <div class=\"brand-wordmark\">\n            <span class=\"brand-main\">CAMPUS</span>\n            <span class=\"brand-sub\">EVENTS</span>\n          </div>\n        </a>\n\n        <nav class=\"nav-links\" aria-label=\"Navigation principale\">\n          <a routerLink=\"/events\" routerLinkActive=\"active-link\">Événements</a>\n          <a routerLink=\"/clubs\" routerLinkActive=\"active-link\">Clubs</a>\n          <a routerLink=\"/venues\" routerLinkActive=\"active-link\">Salles</a>\n\n          @if (auth.isAuthenticated()) {\n            <a routerLink=\"/student/registrations\" routerLinkActive=\"active-link\">Inscriptions</a>\n            <a routerLink=\"/student/tickets\" routerLinkActive=\"active-link\">Mes Billets</a>\n          }\n\n          @if (auth.isClubManager()) {\n            <a routerLink=\"/club\" routerLinkActive=\"active-link\">Espace Club</a>\n          }\n\n          @if (auth.isAdmin()) {\n            <a routerLink=\"/admin\" routerLinkActive=\"active-link\">Admin</a>\n            <a routerLink=\"/ml\" routerLinkActive=\"active-link\">IA / ML</a>\n          }\n        </nav>\n\n        <div class=\"user-actions\">\n          @if (auth.isAuthenticated()) {\n            <button mat-button [matMenuTriggerFor]=\"userMenu\" class=\"user-pill\">\n              <span class=\"avatar-dot\">{{ initials() }}</span>\n              <span class=\"username-label\">{{ auth.displayName() }}</span>\n              <mat-icon>expand_more</mat-icon>\n            </button>\n            <mat-menu #userMenu=\"matMenu\">\n              <div class=\"menu-header\">\n                <strong>{{ auth.displayName() }}</strong>\n                <small>{{ auth.currentUser()?.email || auth.currentUser()?.username }}</small>\n                <div class=\"role-tags\">\n                  @for (role of auth.currentUser()?.roles ?? []; track role) {\n                    <span class=\"role-tag\">{{ role }}</span>\n                  }\n                </div>\n              </div>\n              <mat-divider />\n              <button mat-menu-item (click)=\"auth.logout()\">\n                <mat-icon>logout</mat-icon>\n                <span>Se déconnecter</span>\n              </button>\n            </mat-menu>\n          } @else {\n            <a mat-stroked-button routerLink=\"/login\" class=\"login-btn\">Connexion</a>\n            <button mat-flat-button class=\"ce-btn-gradient join-btn\" (click)=\"auth.login()\">\n              Rejoindre\n            </button>\n          }\n\n          <button\n            mat-icon-button\n            class=\"mobile-toggle\"\n            aria-label=\"Menu mobile\"\n            (click)=\"mobileOpen.set(!mobileOpen())\"\n          >\n            <mat-icon>{{ mobileOpen() ? 'close' : 'menu' }}</mat-icon>\n          </button>\n        </div>\n      </div>\n\n      @if (mobileOpen()) {\n        <div class=\"mobile-drawer\">\n          <a routerLink=\"/events\" (click)=\"mobileOpen.set(false)\">Événements</a>\n          <a routerLink=\"/clubs\" (click)=\"mobileOpen.set(false)\">Clubs</a>\n          <a routerLink=\"/venues\" (click)=\"mobileOpen.set(false)\">Salles</a>\n          @if (auth.isAuthenticated()) {\n            <a routerLink=\"/student/registrations\" (click)=\"mobileOpen.set(false)\">Inscriptions</a>\n            <a routerLink=\"/student/tickets\" (click)=\"mobileOpen.set(false)\">Mes Billets</a>\n          }\n          @if (auth.isClubManager()) {\n            <a routerLink=\"/club\" (click)=\"mobileOpen.set(false)\">Espace Club</a>\n          }\n          @if (auth.isAdmin()) {\n            <a routerLink=\"/admin\" (click)=\"mobileOpen.set(false)\">Admin</a>\n            <a routerLink=\"/ml\" (click)=\"mobileOpen.set(false)\">IA / ML</a>\n          }\n        </div>\n      }\n    </header>\n  `,\n  styles: [\n    `\n      .ce-navbar {\n        position: sticky;\n        top: 0;\n        z-index: 1000;\n        background: rgba(255, 255, 255, 0.9);\n        backdrop-filter: blur(14px);\n        border-bottom: 1px solid #e2e8f0;\n      }\n      .toolbar-inner {\n        max-width: 1320px;\n        margin: 0 auto;\n        height: 70px;\n        padding: 0 24px;\n        display: flex;\n        align-items: center;\n        justify-content: space-between;\n        gap: 16px;\n      }\n      .brand {\n        display: inline-flex;\n        align-items: center;\n        gap: 10px;\n        text-decoration: none;\n        color: #0f172a;\n      }\n      .brand-logo {\n        width: 44px;\n        height: 44px;\n        object-fit: contain;\n        mix-blend-mode: multiply;\n      }\n      .brand-wordmark {\n        display: flex;\n        flex-direction: column;\n        line-height: 1;\n      }\n      .brand-main {\n        font-weight: 800;\n        font-size: 1.05rem;\n        letter-spacing: 0.04em;\n        color: #1e293b;\n      }\n      .brand-sub {\n        font-size: 0.6rem;\n        font-weight: 600;\n        letter-spacing: 0.32em;\n        color: #64748b;\n        margin-top: 2px;\n      }\n      .nav-links {\n        display: flex;\n        align-items: center;\n        gap: 20px;\n      }\n      .nav-links a {\n        position: relative;\n        text-decoration: none;\n        color: #475569;\n        font-weight: 500;\n        font-size: 0.93rem;\n        padding: 8px 2px;\n        transition: color 0.15s ease;\n      }\n      .nav-links a:hover,\n      .nav-links a.active-link {\n        color: #0f172a;\n        font-weight: 600;\n      }\n      .nav-links a.active-link::after {\n        content: '';\n        position: absolute;\n        left: 0;\n        right: 0;\n        bottom: -2px;\n        height: 3px;\n        border-radius: 999px;\n        background: var(--ce-gradient);\n      }\n      .user-actions {\n        display: flex;\n        align-items: center;\n        gap: 10px;\n      }\n      .user-pill {\n        border-radius: 999px;\n        border: 1px solid #e2e8f0;\n        background: #ffffff;\n        padding: 4px 12px 4px 6px;\n        height: 40px;\n      }\n      .avatar-dot {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        width: 28px;\n        height: 28px;\n        border-radius: 50%;\n        background: var(--ce-gradient);\n        color: #ffffff;\n        font-size: 0.78rem;\n        font-weight: 700;\n        margin-right: 8px;\n      }\n      .login-btn {\n        border-radius: 10px;\n      }\n      .join-btn {\n        height: 38px;\n        padding: 0 18px !important;\n      }\n      .menu-header {\n        padding: 12px 16px;\n        display: flex;\n        flex-direction: column;\n        gap: 4px;\n        max-width: 260px;\n      }\n      .role-tags {\n        display: flex;\n        flex-wrap: wrap;\n        gap: 4px;\n        margin-top: 4px;\n      }\n      .role-tag {\n        font-size: 0.7rem;\n        background: #fce7f3;\n        color: #be185d;\n        padding: 2px 7px;\n        border-radius: 6px;\n        font-weight: 600;\n      }\n      .mobile-toggle {\n        display: none;\n      }\n      .mobile-drawer {\n        display: flex;\n        flex-direction: column;\n        gap: 6px;\n        padding: 12px 24px 16px;\n        background: #ffffff;\n        border-top: 1px solid #f1f5f9;\n      }\n      .mobile-drawer a {\n        text-decoration: none;\n        color: #1e293b;\n        font-weight: 500;\n        padding: 8px 0;\n      }\n      @media (max-width: 980px) {\n        .nav-links,\n        .username-label,\n        .join-btn {\n          display: none;\n        }\n        .mobile-toggle {\n          display: inline-flex;\n        }\n      }\n    `,\n  ],\n})\nexport class NavbarComponent {\n  readonly auth = inject(AuthService);\n  readonly mobileOpen = signal(false);\n\n  initials(): string {\n    const name = this.auth.displayName().trim();\n    return name ? name.slice(0, 2).toUpperCase() : 'CE';\n  }\n}\n","import { Component } from '@angular/core';\r\nimport { RouterOutlet } from '@angular/router';\r\nimport { NavbarComponent } from './shared/components/navbar.component';\r\n\r\n@Component({\r\n  imports: [RouterOutlet, NavbarComponent],\r\n  selector: 'app-root',\r\n  styleUrl: './app.scss',\r\n  templateUrl: './app.html',\r\n})\r\nexport class App {}\r\n","import { TestBed } from '@angular/core/testing';\r\nimport { provideRouter } from '@angular/router';\r\nimport { App } from './app';\r\n\r\ndescribe('App', () => {\r\n  beforeEach(async () => {\r\n    await TestBed.configureTestingModule({\r\n      imports: [App],\r\n      providers: [provideRouter([])],\r\n    }).compileComponents();\r\n  });\r\n\r\n  it('should create the app', () => {\r\n    const fixture = TestBed.createComponent(App);\r\n    const app = fixture.componentInstance;\r\n    expect(app).toBeTruthy();\r\n  });\r\n\r\n  it('should render navbar brand', () => {\r\n    const fixture = TestBed.createComponent(App);\r\n    fixture.detectChanges();\r\n    const compiled = fixture.nativeElement as HTMLElement;\r\n    expect(compiled.textContent).toContain('CAMPUS');\r\n  });\r\n});\r\n","export const environment = {\n  production: false,\n  apiUrl: 'http://localhost:8088',\n  useDevProxy: true,\n  keycloak: {\n    url: 'http://localhost:8080',\n    realm: 'CampusEvents',\n    clientId: 'campusevents-frontend',\n  },\n};\n","<app-navbar />\r\n<main class=\"main-shell\">\r\n  <router-outlet />\r\n</main>\r\n"],"file":"/src/app/app.spec.ts"}

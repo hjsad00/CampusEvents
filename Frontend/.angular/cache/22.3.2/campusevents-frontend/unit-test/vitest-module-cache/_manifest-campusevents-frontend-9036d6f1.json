@@ -1,0 +1,32 @@
+{
+  "name": "campusevents-frontend",
+  "root": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend",
+  "modules": {
+    "client": {
+      "/polyfills.js": "94f08b0e5c34768ca3fdc25c96cdcd896eb88695",
+      "/init-compiler.js": "52b48a3893c07663633f35a002d5e421ca99f1e0",
+      "/init-testbed.js": "3e6888788d0660aa8585a5d621e90900ba5269ce",
+      "/chunk-EFV3TZQO.js": "d9318a422ec904ef1c068a2a894e100b0dba1084",
+      "/vitest-mock-patch.js": "8ecc9faae602938ab2058fc2de30cce4b9190c18",
+      "/src/app/app.spec.ts": "60f0d3bafd3844f4fa3de2d34cd7a78347f1570f"
+    }
+  },
+  "externalized": {
+    "client": {
+      "/node_modules/zone.js/fesm2015/zone.js": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/zone.js/fesm2015/zone.js",
+      "/node_modules/zone.js/fesm2015/zone-testing.js": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/zone.js/fesm2015/zone-testing.js",
+      "/node_modules/@angular/compiler/fesm2022/compiler.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/compiler/fesm2022/compiler.mjs",
+      "/node_modules/@angular/core/fesm2022/core.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/core/fesm2022/core.mjs",
+      "/node_modules/@angular/core/fesm2022/testing.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/core/fesm2022/testing.mjs",
+      "/node_modules/@angular/platform-browser/fesm2022/testing.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/platform-browser/fesm2022/testing.mjs",
+      "/node_modules/@angular/common/fesm2022/common.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/common/fesm2022/common.mjs",
+      "/node_modules/keycloak-js/lib/keycloak.js": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/keycloak-js/lib/keycloak.js",
+      "/node_modules/@angular/material/fesm2022/button.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/material/fesm2022/button.mjs",
+      "/node_modules/@angular/material/fesm2022/divider.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/material/fesm2022/divider.mjs",
+      "/node_modules/@angular/material/fesm2022/icon.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/material/fesm2022/icon.mjs",
+      "/node_modules/@angular/material/fesm2022/menu.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/material/fesm2022/menu.mjs",
+      "/node_modules/@angular/material/fesm2022/toolbar.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/material/fesm2022/toolbar.mjs",
+      "/node_modules/@angular/router/fesm2022/router.mjs": "C:/Users/delho/IdeaProjects/CampusEvents/Frontend/node_modules/@angular/router/fesm2022/router.mjs"
+    }
+  }
+}

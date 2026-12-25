@@ -1,0 +1,3 @@
+com\example\feedback_service\service\FeedbackServiceTest.class
+com\example\feedback_service\FeedbackServiceApplicationTests.class
+com\example\feedback_service\controller\FeedbackControllerTest.class

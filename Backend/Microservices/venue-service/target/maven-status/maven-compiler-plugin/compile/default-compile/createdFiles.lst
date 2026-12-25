@@ -1,0 +1,15 @@
+com\example\venue_service\config\OpenApiConfig.class
+com\example\venue_service\repository\BuildingRepository.class
+com\example\venue_service\controller\BuildingController.class
+com\example\venue_service\config\SecurityConfig.class
+com\example\venue_service\VenueHealthIndicator.class
+com\example\venue_service\repository\VenueRepository.class
+com\example\venue_service\HelloController.class
+com\example\venue_service\VenueServiceApplication.class
+com\example\venue_service\model\Building.class
+com\example\venue_service\controller\VenueController.class
+com\example\venue_service\service\VenueService.class
+com\example\venue_service\repository\VenueBookingRepository.class
+com\example\venue_service\model\VenueBooking.class
+com\example\venue_service\controller\VenueBookingController.class
+com\example\venue_service\model\Venue.class

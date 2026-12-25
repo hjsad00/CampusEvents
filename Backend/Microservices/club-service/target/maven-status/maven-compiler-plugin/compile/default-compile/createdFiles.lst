@@ -1,0 +1,15 @@
+com\example\club_service\controller\ClubController.class
+com\example\club_service\model\Club.class
+com\example\club_service\model\Membership.class
+com\example\club_service\config\OpenApiConfig.class
+com\example\club_service\ClubHealthIndicator.class
+com\example\club_service\model\ValidationRequest.class
+com\example\club_service\repository\ValidationRequestRepository.class
+com\example\club_service\repository\MembershipRepository.class
+com\example\club_service\ClubServiceApplication.class
+com\example\club_service\controller\ValidationRequestController.class
+com\example\club_service\HelloController.class
+com\example\club_service\service\ClubService.class
+com\example\club_service\config\SecurityConfig.class
+com\example\club_service\controller\MembershipController.class
+com\example\club_service\repository\ClubRepository.class

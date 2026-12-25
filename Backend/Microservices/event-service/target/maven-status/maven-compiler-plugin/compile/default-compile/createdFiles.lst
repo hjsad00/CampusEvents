@@ -1,0 +1,16 @@
+com\example\event_service\repository\CategoryRepository.class
+com\example\event_service\controller\CategoryController.class
+com\example\event_service\EventHealthIndicator.class
+com\example\event_service\service\EventService.class
+com\example\event_service\controller\EventController.class
+com\example\event_service\client\ClubClient.class
+com\example\event_service\model\Category.class
+com\example\event_service\model\Event.class
+com\example\event_service\repository\EventRepository.class
+com\example\event_service\HelloController.class
+com\example\event_service\config\OpenApiConfig.class
+com\example\event_service\client\VenueClient.class
+com\example\event_service\producer\EventProducer.class
+com\example\event_service\dto\ClubDTO.class
+com\example\event_service\config\SecurityConfig.class
+com\example\event_service\EventServiceApplication.class
