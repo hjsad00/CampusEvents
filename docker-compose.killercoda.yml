@@ -177,7 +177,7 @@ services:
       - campusevents-network
 
   feedback-service:
-    image: ilyesdelhoumi/feedback-service:1.0
+    image: adambanaoues/feedback-service:1.0
     container_name: campusevents-feedback-service
     restart: on-failure
     depends_on:

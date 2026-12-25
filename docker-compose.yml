@@ -200,7 +200,7 @@ services:
       - campusevents-network
 
   feedback-service:
-    image: ilyesdelhoumi/feedback-service:1.0
+    image: adambanaoues/feedback-service:1.0
     build:
       context: ./Backend/Microservices/feedback-service
       dockerfile: Dockerfile
