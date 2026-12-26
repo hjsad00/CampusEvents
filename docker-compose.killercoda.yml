@@ -87,7 +87,7 @@ services:
       retries: 10
 
   venue-service:
-    image: ilyesdelhoumi/venue-service:1.0
+    image: adelhjs/venue-service:1.0
     container_name: campusevents-venue-service
     restart: on-failure
     depends_on:
@@ -202,7 +202,7 @@ services:
       - campusevents-network
 
   ml-service:
-    image: ilyesdelhoumi/ml-service:1.0
+    image: adelhjs/ml-service:1.0
     container_name: campusevents-ml-service
     restart: on-failure
     depends_on:

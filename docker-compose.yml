@@ -98,7 +98,7 @@ services:
   # Microservices métier
   # =========================================================================
   venue-service:
-    image: ilyesdelhoumi/venue-service:1.0
+    image: adelhjs/venue-service:1.0
     build:
       context: ./Backend/Microservices/venue-service
       dockerfile: Dockerfile
@@ -228,7 +228,7 @@ services:
       - campusevents-network
 
   ml-service:
-    image: ilyesdelhoumi/ml-service:1.0
+    image: adelhjs/ml-service:1.0
     build:
       context: ./Backend/Microservices/ml-service
       dockerfile: Dockerfile
