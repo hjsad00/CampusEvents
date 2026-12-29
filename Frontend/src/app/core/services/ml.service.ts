@@ -28,6 +28,10 @@ export class MlService {
     return this.http.post<MLModel>(`${this.baseUrl}/models`, payload);
   }
 
+  updateModel(id: number, payload: MLModelCreate): Observable<MLModel> {
+    return this.http.put<MLModel>(`${this.baseUrl}/models/${id}`, payload);
+  }
+
   activateModel(id: number): Observable<MLModel> {
     return this.http.put<MLModel>(`${this.baseUrl}/models/${id}/activate`, {});
   }
@@ -64,5 +68,9 @@ export class MlService {
 
   createPrediction(payload: PredictionCreate): Observable<Prediction> {
     return this.http.post<Prediction>(`${this.baseUrl}/predictions`, payload);
+  }
+
+  deletePrediction(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/predictions/${id}`);
   }
 }
