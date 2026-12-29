@@ -155,21 +155,18 @@ services:
     container_name: campusevents-event-service
     restart: on-failure
     depends_on:
-      eureka-server:
-        condition: service_started
-      keycloak:
-        condition: service_started
       rabbitmq:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
     environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+      SPRING_PROFILES_ACTIVE: docker
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
     ports:
       - "8083:8083"
     networks:

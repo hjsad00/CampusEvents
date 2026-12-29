@@ -1,3 +1,4 @@
+com\example\event_service\config\EventProperties.class
 com\example\event_service\repository\CategoryRepository.class
 com\example\event_service\controller\CategoryController.class
 com\example\event_service\EventHealthIndicator.class
