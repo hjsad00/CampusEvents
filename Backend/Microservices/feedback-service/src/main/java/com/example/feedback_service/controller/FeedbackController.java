@@ -129,15 +129,4 @@ public class FeedbackController {
         log.info("GET /api/feedbacks/club-info/{} — Appel OpenFeign vers club-service", clubId);
         return ResponseEntity.ok(feedbackService.getClubDetails(clubId));
     }
-
-    // =========================================================
-    // GET /api/feedbacks/hello — Endpoint de test (health check)
-    // =========================================================
-
-    @Operation(summary = "Vérifier la disponibilité du microservice Feedback")
-    @ApiResponse(responseCode = "200", description = "Service Feedback opérationnel")
-    @GetMapping("/hello")
-    public ResponseEntity<String> hello() {
-        return ResponseEntity.ok("Hello from feedback-service");
-    }
 }

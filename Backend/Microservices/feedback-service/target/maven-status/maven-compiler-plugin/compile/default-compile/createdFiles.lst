@@ -5,6 +5,7 @@ com\example\feedback_service\dto\FeedbackResponse.class
 com\example\feedback_service\repository\FeedbackRepository.class
 com\example\feedback_service\dto\ClubDTO.class
 com\example\feedback_service\dto\RegistrationDTO.class
+com\example\feedback_service\HelloController.class
 com\example\feedback_service\exception\GlobalExceptionHandler.class
 com\example\feedback_service\exception\FeedbackNotFoundException.class
 com\example\feedback_service\client\EventClient.class
@@ -18,6 +19,7 @@ com\example\feedback_service\FeedbackServiceApplication.class
 com\example\feedback_service\FeedbackHealthIndicator.class
 com\example\feedback_service\config\CloudConfig.class
 com\example\feedback_service\dto\ClubDTO$ClubDTOBuilder.class
+com\example\feedback_service\config\FeedbackProperties.class
 com\example\feedback_service\dto\EventDTO$EventDTOBuilder.class
 com\example\feedback_service\dto\EventDTO.class
 com\example\feedback_service\dto\FeedbackResponse$FeedbackResponseBuilder.class

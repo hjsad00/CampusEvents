@@ -236,19 +236,19 @@ services:
     depends_on:
       feedback-db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
       eureka-server:
-        condition: service_started
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
       keycloak:
         condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://feedback-db:3306/feedback_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+      SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_PASSWORD: ""
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
       EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/CampusEvents
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
     ports:
       - "8085:8085"
     networks:
