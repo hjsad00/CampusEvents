@@ -1,6 +1,7 @@
 com\example\club_service\controller\ClubController.class
 com\example\club_service\model\Club.class
 com\example\club_service\model\Membership.class
+com\example\club_service\config\ClubProperties.class
 com\example\club_service\config\OpenApiConfig.class
 com\example\club_service\ClubHealthIndicator.class
 com\example\club_service\model\ValidationRequest.class
