@@ -138,7 +138,7 @@ services:
       - campusevents-network
 
   event-service:
-    image: ilyesdelhoumi/event-service:1.0
+    image: louays16/event-service:1.0
     build:
       context: ./Backend/Microservices/event-service
       dockerfile: Dockerfile
