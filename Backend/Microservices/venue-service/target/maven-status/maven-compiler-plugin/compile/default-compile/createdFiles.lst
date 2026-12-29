@@ -1,4 +1,5 @@
 com\example\venue_service\config\OpenApiConfig.class
+com\example\venue_service\config\VenueProperties.class
 com\example\venue_service\repository\BuildingRepository.class
 com\example\venue_service\controller\BuildingController.class
 com\example\venue_service\config\SecurityConfig.class
