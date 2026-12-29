@@ -10,5 +10,6 @@ com\example\registration_service\config\OpenApiConfig.class
 com\example\registration_service\controller\RegistrationController.class
 com\example\registration_service\model\Registration.class
 com\example\registration_service\RegistrationServiceApplication.class
+com\example\registration_service\config\RegistrationNotificationProperties.class
 com\example\registration_service\config\SecurityConfig.class
 com\example\registration_service\model\Ticket.class
