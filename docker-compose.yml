@@ -118,7 +118,7 @@ services:
       - campusevents-network
 
   club-service:
-    image: ilyesdelhoumi/club-service:1.0
+    image: alaahedfi123456/club-service:1.0
     build:
       context: ./Backend/Microservices/club-service
       dockerfile: Dockerfile

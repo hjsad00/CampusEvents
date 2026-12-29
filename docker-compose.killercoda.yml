@@ -104,7 +104,7 @@ services:
       - campusevents-network
 
   club-service:
-    image: ilyesdelhoumi/club-service:1.0
+    image: alaahedfi123456/club-service:1.0
     container_name: campusevents-club-service
     restart: on-failure
     depends_on:
