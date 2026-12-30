@@ -7,12 +7,15 @@ import com.example.feedback_service.service.FeedbackService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.example.feedback_service.config.SecurityConfig;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -25,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(FeedbackController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@Import(SecurityConfig.class)
 class FeedbackControllerTest {
 
     @Autowired
@@ -41,6 +44,7 @@ class FeedbackControllerTest {
     private JwtDecoder jwtDecoder;
 
     @Test
+    @WithMockUser(roles = "user")
     void addFeedback_shouldReturn201WhenValid() throws Exception {
         FeedbackRequest req = FeedbackRequest.builder()
                 .note(5)
@@ -69,6 +73,7 @@ class FeedbackControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "user")
     void addFeedback_shouldReturn400WhenNoteOutOfRange() throws Exception {
         FeedbackRequest invalid = FeedbackRequest.builder()
                 .note(6)
@@ -85,6 +90,7 @@ class FeedbackControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "user")
     void getAllFeedbacks_shouldReturn200() throws Exception {
         FeedbackResponse res = FeedbackResponse.builder()
                 .idFeedback(1L)
@@ -101,6 +107,13 @@ class FeedbackControllerTest {
     }
 
     @Test
+    void getAllFeedbacks_shouldReturn401WhenUnauthenticated() throws Exception {
+        mockMvc.perform(get("/api/feedbacks"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "user")
     void getFeedbackById_shouldReturn404WhenNotFound() throws Exception {
         when(feedbackService.getFeedbackById(99L)).thenThrow(new FeedbackNotFoundException(99L));
 
@@ -109,6 +122,7 @@ class FeedbackControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "user")
     void updateFeedback_shouldReturn200() throws Exception {
         FeedbackRequest req = FeedbackRequest.builder()
                 .note(3)
@@ -135,6 +149,7 @@ class FeedbackControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "admin")
     void deleteFeedback_shouldReturn204() throws Exception {
         doNothing().when(feedbackService).deleteFeedback(1L);
 
@@ -143,6 +158,14 @@ class FeedbackControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "user")
+    void deleteFeedback_shouldReturn403WhenUserRole() throws Exception {
+        mockMvc.perform(delete("/api/feedbacks/1"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "user")
     void getFeedbacksByEvent_shouldReturn200() throws Exception {
         FeedbackResponse res = FeedbackResponse.builder()
                 .idFeedback(1L)
