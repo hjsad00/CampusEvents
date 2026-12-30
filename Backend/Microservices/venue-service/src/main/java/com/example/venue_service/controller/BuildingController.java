@@ -4,8 +4,10 @@ import com.example.venue_service.model.Building;
 import com.example.venue_service.service.VenueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -36,19 +38,22 @@ public class BuildingController {
     }
 
     @Operation(summary = "Créer un bâtiment")
+    @PreAuthorize("hasRole('admin')")
     @PostMapping
-    public ResponseEntity<Building> createBuilding(@RequestBody Building building) {
+    public ResponseEntity<Building> createBuilding(@Valid @RequestBody Building building) {
         return ResponseEntity.status(HttpStatus.CREATED).body(venueService.createBuilding(building));
     }
 
     @Operation(summary = "Modifier un bâtiment")
+    @PreAuthorize("hasRole('admin')")
     @PutMapping("/{id}")
-    public Building updateBuilding(@PathVariable Long id, @RequestBody Building building) {
+    public Building updateBuilding(@PathVariable Long id, @Valid @RequestBody Building building) {
         return venueService.updateBuilding(id, building)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bâtiment introuvable : " + id));
     }
 
     @Operation(summary = "Supprimer un bâtiment")
+    @PreAuthorize("hasRole('admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBuilding(@PathVariable Long id) {
         if (!venueService.deleteBuilding(id)) {

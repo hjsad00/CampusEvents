@@ -1,6 +1,9 @@
 package com.example.venue_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table(name = "buildings")
@@ -10,8 +13,14 @@ public class Building {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le nom du bâtiment est obligatoire")
     private String name;
+
+    @NotBlank(message = "L'adresse du bâtiment est obligatoire")
     private String address;
+
+    @NotNull(message = "Le nombre d'étages est obligatoire")
+    @Min(value = 1, message = "Le nombre d'étages doit être d'au moins 1")
     private Integer floors;
 
     public Building() {

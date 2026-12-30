@@ -4,8 +4,10 @@ import com.example.venue_service.model.VenueBooking;
 import com.example.venue_service.service.VenueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -36,19 +38,22 @@ public class VenueBookingController {
     }
 
     @Operation(summary = "Créer une réservation de salle")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PostMapping
-    public ResponseEntity<VenueBooking> createBooking(@RequestBody VenueBooking booking) {
+    public ResponseEntity<VenueBooking> createBooking(@Valid @RequestBody VenueBooking booking) {
         return ResponseEntity.status(HttpStatus.CREATED).body(venueService.createBooking(booking));
     }
 
     @Operation(summary = "Modifier une réservation de salle")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}")
-    public VenueBooking updateBooking(@PathVariable Long id, @RequestBody VenueBooking booking) {
+    public VenueBooking updateBooking(@PathVariable Long id, @Valid @RequestBody VenueBooking booking) {
         return venueService.updateBooking(id, booking)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable : " + id));
     }
 
     @Operation(summary = "Libérer une réservation de salle")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}/release")
     public VenueBooking releaseBooking(@PathVariable Long id) {
         return venueService.releaseBooking(id)
@@ -56,6 +61,7 @@ public class VenueBookingController {
     }
 
     @Operation(summary = "Supprimer une réservation")
+    @PreAuthorize("hasRole('admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBooking(@PathVariable Long id) {
         if (!venueService.deleteBooking(id)) {

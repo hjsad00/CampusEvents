@@ -5,8 +5,10 @@ import com.example.venue_service.service.VenueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -40,20 +42,23 @@ public class VenueController {
 
     @Operation(summary = "Créer une nouvelle salle")
     @ApiResponse(responseCode = "201", description = "Salle créée")
+    @PreAuthorize("hasRole('admin')")
     @PostMapping
-    public ResponseEntity<Venue> createVenue(@RequestBody Venue venue) {
+    public ResponseEntity<Venue> createVenue(@Valid @RequestBody Venue venue) {
         return ResponseEntity.status(HttpStatus.CREATED).body(venueService.createVenue(venue));
     }
 
     @Operation(summary = "Modifier une salle existante")
+    @PreAuthorize("hasRole('admin')")
     @PutMapping("/{id}")
-    public Venue updateVenue(@PathVariable Long id, @RequestBody Venue venue) {
+    public Venue updateVenue(@PathVariable Long id, @Valid @RequestBody Venue venue) {
         return venueService.updateVenue(id, venue)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable : " + id));
     }
 
     @Operation(summary = "Supprimer une salle")
     @ApiResponse(responseCode = "204", description = "Salle supprimée")
+    @PreAuthorize("hasRole('admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteVenue(@PathVariable Long id) {
         if (!venueService.deleteVenue(id)) {

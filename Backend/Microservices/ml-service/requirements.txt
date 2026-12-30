@@ -4,3 +4,4 @@ py-eureka-client
 scikit-learn
 numpy
 joblib
+PyJWT[crypto]

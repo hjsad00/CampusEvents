@@ -1,6 +1,8 @@
 package com.example.venue_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,12 +13,21 @@ public class VenueBooking {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "L'identifiant de la salle est obligatoire")
     private Long venueId;
+
     private Long eventId;
     private Long clubId;
+
+    @NotBlank(message = "Le demandeur est obligatoire")
     private String requestedBy;
+
+    @NotNull(message = "La date de début est obligatoire")
     private LocalDateTime startDate;
+
+    @NotNull(message = "La date de fin est obligatoire")
     private LocalDateTime endDate;
+
     private String status; // CONFIRMED | RELEASED
 
     public VenueBooking() {

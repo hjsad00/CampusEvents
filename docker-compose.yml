@@ -268,6 +268,10 @@ services:
       EUREKA_SERVER: http://eureka-server:8761/eureka
       INSTANCE_IP: ml-service
       PORT: 8086
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs
+    volumes:
+      - ./ml-data:/app/data
+      - ./ml-models:/app/models
     ports:
       - "8086:8086"
     networks:

@@ -5,9 +5,11 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 import joblib
+import jwt
 import numpy as np
 import py_eureka_client.eureka_client as eureka_client
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -20,6 +22,15 @@ INSTANCE_IP = os.getenv("INSTANCE_IP", "127.0.0.1")
 MODELS_DIR = os.getenv("MODELS_DIR", "models")
 DATA_DIR = os.getenv("DATA_DIR", "data")
 STATE_FILE = os.path.join(DATA_DIR, "state.json")
+
+KEYCLOAK_JWKS_URL = os.getenv(
+    "KEYCLOAK_JWKS_URL",
+    "http://keycloak:8080/realms/CampusEvents/protocol/openid-connect/certs",
+)
+JWT_AUTH_ENABLED = os.getenv("JWT_AUTH_ENABLED", "true").strip().lower() in ("1", "true", "yes")
+
+security_scheme = HTTPBearer(auto_error=False)
+jwks_client = jwt.PyJWKClient(KEYCLOAK_JWKS_URL, cache_keys=True)
 
 CATEGORIES = ["TECH", "SPORT", "CULTURE", "ART", "MUSIC", "ECOLOGY"]
 
@@ -331,6 +342,41 @@ def _compute_confidence(estimator: Any, X_input: np.ndarray, capacity: float, me
     return round(float(np.clip(r2, 0.55, 0.98)), 2)
 
 
+def require_authenticated_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
+) -> Dict[str, Any]:
+    if not JWT_AUTH_ENABLED:
+        return {"sub": "test-bypass", "roles": ["admin"]}
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(status_code=401, detail="Jeton Bearer requis")
+    token = credentials.credentials
+    try:
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
+        claims = jwt.decode(
+            token,
+            signing_key.key,
+            algorithms=["RS256"],
+            options={"verify_aud": False},
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail=f"Jeton JWT invalide ou expiré : {exc}") from exc
+
+    realm_access = claims.get("realm_access") or {}
+    roles = realm_access.get("roles") if isinstance(realm_access, dict) else []
+    if not isinstance(roles, list):
+        roles = []
+    return {"sub": claims.get("sub"), "roles": roles, "claims": claims}
+
+
+def require_ml_writer(
+    user: Dict[str, Any] = Depends(require_authenticated_user),
+) -> Dict[str, Any]:
+    roles = {str(r).removeprefix("ROLE_") for r in user.get("roles", [])}
+    if not roles.intersection({"admin", "club_manager"}):
+        raise HTTPException(status_code=403, detail="Accès refusé : rôle admin ou club_manager requis")
+    return user
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _initialize_ml_state()
@@ -347,26 +393,31 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ML Service - CampusEvents", version="1.0.0", lifespan=lifespan)
 
 
+@app.get("/health")
+def health():
+    return {"status": "UP"}
+
+
 @app.get("/api/ml/hello")
-def hello():
+def hello(_user: Dict[str, Any] = Depends(require_authenticated_user)):
     return {"message": "Hello from ml-service"}
 
 
 # --- TrainingJobs CRUD ---
 @app.get("/api/ml/training-jobs", response_model=List[TrainingJob])
-def list_training_jobs():
+def list_training_jobs(_user: Dict[str, Any] = Depends(require_authenticated_user)):
     return list(training_jobs_db.values())
 
 
 @app.get("/api/ml/training-jobs/{job_id}", response_model=TrainingJob)
-def get_training_job(job_id: int):
+def get_training_job(job_id: int, _user: Dict[str, Any] = Depends(require_authenticated_user)):
     if job_id not in training_jobs_db:
         raise HTTPException(status_code=404, detail="TrainingJob introuvable")
     return training_jobs_db[job_id]
 
 
 @app.post("/api/ml/training-jobs", response_model=TrainingJob, status_code=201)
-def create_training_job(payload: TrainingJobCreate):
+def create_training_job(payload: TrainingJobCreate, _user: Dict[str, Any] = Depends(require_ml_writer)):
     global job_seq, model_seq
     job_seq += 1
     started_at = datetime.utcnow()
@@ -425,7 +476,11 @@ def create_training_job(payload: TrainingJobCreate):
 
 
 @app.put("/api/ml/training-jobs/{job_id}", response_model=TrainingJob)
-def update_training_job(job_id: int, payload: TrainingJobCreate):
+def update_training_job(
+    job_id: int,
+    payload: TrainingJobCreate,
+    _user: Dict[str, Any] = Depends(require_ml_writer),
+):
     if job_id not in training_jobs_db:
         raise HTTPException(status_code=404, detail="TrainingJob introuvable")
     existing = training_jobs_db[job_id]
@@ -437,7 +492,7 @@ def update_training_job(job_id: int, payload: TrainingJobCreate):
 
 
 @app.delete("/api/ml/training-jobs/{job_id}", status_code=204)
-def delete_training_job(job_id: int):
+def delete_training_job(job_id: int, _user: Dict[str, Any] = Depends(require_ml_writer)):
     if job_id not in training_jobs_db:
         raise HTTPException(status_code=404, detail="TrainingJob introuvable")
     del training_jobs_db[job_id]
@@ -446,19 +501,19 @@ def delete_training_job(job_id: int):
 
 # --- MLModels CRUD ---
 @app.get("/api/ml/models", response_model=List[MLModel])
-def list_models():
+def list_models(_user: Dict[str, Any] = Depends(require_authenticated_user)):
     return list(models_db.values())
 
 
 @app.get("/api/ml/models/{model_id}", response_model=MLModel)
-def get_model(model_id: int):
+def get_model(model_id: int, _user: Dict[str, Any] = Depends(require_authenticated_user)):
     if model_id not in models_db:
         raise HTTPException(status_code=404, detail="MLModel introuvable")
     return models_db[model_id]
 
 
 @app.post("/api/ml/models", response_model=MLModel, status_code=201)
-def create_model(payload: MLModelCreate):
+def create_model(payload: MLModelCreate, _user: Dict[str, Any] = Depends(require_ml_writer)):
     global model_seq
     model_seq += 1
     model = MLModel(id=model_seq, **payload.model_dump())
@@ -468,7 +523,11 @@ def create_model(payload: MLModelCreate):
 
 
 @app.put("/api/ml/models/{model_id}", response_model=MLModel)
-def update_model(model_id: int, payload: MLModelCreate):
+def update_model(
+    model_id: int,
+    payload: MLModelCreate,
+    _user: Dict[str, Any] = Depends(require_ml_writer),
+):
     if model_id not in models_db:
         raise HTTPException(status_code=404, detail="MLModel introuvable")
     updated = MLModel(id=model_id, **payload.model_dump())
@@ -478,7 +537,7 @@ def update_model(model_id: int, payload: MLModelCreate):
 
 
 @app.put("/api/ml/models/{model_id}/activate", response_model=MLModel)
-def activate_model(model_id: int):
+def activate_model(model_id: int, _user: Dict[str, Any] = Depends(require_ml_writer)):
     if model_id not in models_db:
         raise HTTPException(status_code=404, detail="MLModel introuvable")
     target = models_db[model_id]
@@ -491,7 +550,7 @@ def activate_model(model_id: int):
 
 
 @app.delete("/api/ml/models/{model_id}", status_code=204)
-def delete_model(model_id: int):
+def delete_model(model_id: int, _user: Dict[str, Any] = Depends(require_ml_writer)):
     if model_id not in models_db:
         raise HTTPException(status_code=404, detail="MLModel introuvable")
     del models_db[model_id]
@@ -500,19 +559,19 @@ def delete_model(model_id: int):
 
 # --- Predictions CRUD ---
 @app.get("/api/ml/predictions", response_model=List[Prediction])
-def list_predictions():
+def list_predictions(_user: Dict[str, Any] = Depends(require_authenticated_user)):
     return list(predictions_db.values())
 
 
 @app.get("/api/ml/predictions/{prediction_id}", response_model=Prediction)
-def get_prediction(prediction_id: int):
+def get_prediction(prediction_id: int, _user: Dict[str, Any] = Depends(require_authenticated_user)):
     if prediction_id not in predictions_db:
         raise HTTPException(status_code=404, detail="Prediction introuvable")
     return predictions_db[prediction_id]
 
 
 @app.post("/api/ml/predictions", response_model=Prediction, status_code=201)
-def create_prediction(payload: PredictionCreate):
+def create_prediction(payload: PredictionCreate, _user: Dict[str, Any] = Depends(require_ml_writer)):
     global pred_seq
     pred_seq += 1
 
@@ -582,7 +641,7 @@ def create_prediction(payload: PredictionCreate):
 
 
 @app.delete("/api/ml/predictions/{prediction_id}", status_code=204)
-def delete_prediction(prediction_id: int):
+def delete_prediction(prediction_id: int, _user: Dict[str, Any] = Depends(require_ml_writer)):
     if prediction_id not in predictions_db:
         raise HTTPException(status_code=404, detail="Prediction introuvable")
     del predictions_db[prediction_id]

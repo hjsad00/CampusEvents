@@ -1,0 +1,31 @@
+{
+  "job_seq": 1,
+  "model_seq": 1,
+  "pred_seq": 0,
+  "training_jobs": [
+    {
+      "type": "ATTENDANCE",
+      "status": "SUCCEEDED",
+      "error": null,
+      "id": 1,
+      "startedAt": "2026-12-30T00:12:54.969810",
+      "finishedAt": "2026-12-30T00:12:54.969810"
+    }
+  ],
+  "models": [
+    {
+      "type": "ATTENDANCE",
+      "version": "1.0.0",
+      "algorithm": "RandomForestRegressor",
+      "status": "ACTIVE",
+      "metrics": {
+        "MAE": 16.013,
+        "RMSE": 21.989,
+        "R2": 0.97
+      },
+      "artifactPath": "models/attendance_v1.pkl",
+      "id": 1
+    }
+  ],
+  "predictions": []
+}

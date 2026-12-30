@@ -13,4 +13,5 @@ com\example\venue_service\service\VenueService.class
 com\example\venue_service\repository\VenueBookingRepository.class
 com\example\venue_service\model\VenueBooking.class
 com\example\venue_service\controller\VenueBookingController.class
+com\example\venue_service\config\GlobalExceptionHandler.class
 com\example\venue_service\model\Venue.class
