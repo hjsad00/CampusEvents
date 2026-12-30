@@ -1,6 +1,9 @@
 package com.example.club_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 @Entity
 @Table(name = "validation_requests")
@@ -10,8 +13,13 @@ public class ValidationRequest {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "L'identifiant du club est obligatoire")
+    @Positive(message = "L'identifiant du club doit être positif")
     private Long clubId;
+
+    @NotBlank(message = "L'auteur de la demande est obligatoire")
     private String submittedBy;
+
     private String decision; // PENDING | APPROVED | REJECTED
     private String decidedBy;
     private String comment;

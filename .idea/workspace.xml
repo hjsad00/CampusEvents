@@ -5,8 +5,37 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a260861e-5d61-4a10-a105-f295777183e1" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/docker-compose.killercoda.yml" beforeDir="false" afterPath="$PROJECT_DIR$/docker-compose.killercoda.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/docker-compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/docker-compose.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/config/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/controller/ClubController.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/controller/ClubController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/controller/MembershipController.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/controller/MembershipController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/controller/ValidationRequestController.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/controller/ValidationRequestController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/model/Club.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/model/Club.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/model/Membership.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/model/Membership.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/model/ValidationRequest.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/main/java/com/example/club_service/model/ValidationRequest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/src/test/java/com/example/club_service/ClubServiceApplicationTests.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/src/test/java/com/example/club_service/ClubServiceApplicationTests.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubHealthIndicator.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubHealthIndicator.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubServiceApplication.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubServiceApplication.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/HelloController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/HelloController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/OpenApiConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/OpenApiConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/SecurityConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/SecurityConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ClubController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ClubController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/MembershipController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/MembershipController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ValidationRequestController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ValidationRequestController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Club.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Club.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Membership.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Membership.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/ValidationRequest.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/ValidationRequest.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ClubRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ClubRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/MembershipRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/MembershipRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ValidationRequestRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ValidationRequestRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/service/ClubService.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/service/ClubService.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/club-service-0.0.1-SNAPSHOT.jar" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/club-service-0.0.1-SNAPSHOT.jar" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/club-service-0.0.1-SNAPSHOT.jar.original" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/club-service-0.0.1-SNAPSHOT.jar.original" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/test-classes/com/example/club_service/ClubServiceApplicationTests.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/test-classes/com/example/club_service/ClubServiceApplicationTests.class" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -48,44 +77,44 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "JUnit.All in api-gateway (1).executor": "Run",
-    "JUnit.All in api-gateway.executor": "Debug",
-    "Maven.api-gateway [compile].executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RequestMappingsPanelOrder0": "0",
-    "RequestMappingsPanelOrder1": "1",
-    "RequestMappingsPanelWidth0": "75",
-    "RequestMappingsPanelWidth1": "75",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "Spring Boot.ApiGatewayApplication.executor": "Run",
-    "Spring Boot.ClubServiceApplication.executor": "Run",
-    "Spring Boot.EurekaApplication.executor": "Run",
-    "Spring Boot.EventServiceApplication.executor": "Run",
-    "Spring Boot.RegistrationServiceApplication (8091).executor": "Run",
-    "Spring Boot.RegistrationServiceApplication.executor": "Run",
-    "Spring Boot.VenueServiceApplication.executor": "Run",
-    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "copilot.chat.legacySessionMetadata.migrated": "true",
-    "git-widget-placeholder": "main",
-    "ignore.virus.scanning.warn.message": "true",
-    "junie.onboarding.icon.badge.shown": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/Saada/OneDrive/Desktop/microservices-projet/CampusEvents",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "run.configurations.included.in.services": "true",
-    "settings.editor.selected.configurable": "org.jetbrains.plugins.github.ui.GithubSettingsConfigurable",
-    "to.speed.mode.migration.done": "true",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;JUnit.All in api-gateway (1).executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.All in api-gateway.executor&quot;: &quot;Debug&quot;,
+    &quot;Maven.api-gateway [compile].executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
+    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
+    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
+    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;Spring Boot.ApiGatewayApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.ClubServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.EurekaApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.EventServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.RegistrationServiceApplication (8091).executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.RegistrationServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;Spring Boot.VenueServiceApplication.executor&quot;: &quot;Run&quot;,
+    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
+    &quot;copilot.chat.legacySessionMetadata.migrated&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/Saada/OneDrive/Desktop/microservices-projet/CampusEvents&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;run.configurations.included.in.services&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;org.jetbrains.plugins.github.ui.GithubSettingsConfigurable&quot;,
+    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="ReactorSettings">
     <option name="notificationShown" value="true" />
   </component>
@@ -181,6 +210,14 @@
     <list>
       <item itemvalue="JUnit.All in api-gateway" />
       <item itemvalue="JUnit.All in api-gateway (1)" />
+      <item itemvalue="Spring Boot.ApiGatewayApplication" />
+      <item itemvalue="Spring Boot.ClubServiceApplication" />
+      <item itemvalue="Spring Boot.EurekaApplication" />
+      <item itemvalue="Spring Boot.EventServiceApplication" />
+      <item itemvalue="Spring Boot.FeedbackServiceApplication" />
+      <item itemvalue="Spring Boot.RegistrationServiceApplication" />
+      <item itemvalue="Spring Boot.RegistrationServiceApplication (8091)" />
+      <item itemvalue="Spring Boot.VenueServiceApplication" />
     </list>
     <recent_temporary>
       <list>
@@ -192,7 +229,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-jdk-9823dce3aa75-bf35d07a577b-intellij.indexing.shared.core-IU-252.27397.103" />
+        <option value="bundled-jdk-9823dce3aa75-bf35d07a577b-intellij.indexing.shared.core-IU-252.28539.33" />
+        <option value="bundled-js-predefined-d6986cc7102b-a71380e98a7c-JavaScript-IU-252.28539.33" />
       </set>
     </attachedChunks>
   </component>
@@ -217,6 +255,7 @@
       <workItem from="1798055280077" duration="9717000" />
       <workItem from="1798132166645" duration="7470000" />
       <workItem from="1798209600630" duration="7441000" />
+      <workItem from="1798583005770" duration="6526000" />
     </task>
     <servers />
   </component>

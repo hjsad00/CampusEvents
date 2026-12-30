@@ -1,3 +1,4 @@
+com\example\club_service\config\GlobalExceptionHandler.class
 com\example\club_service\controller\ClubController.class
 com\example\club_service\model\Club.class
 com\example\club_service\model\Membership.class

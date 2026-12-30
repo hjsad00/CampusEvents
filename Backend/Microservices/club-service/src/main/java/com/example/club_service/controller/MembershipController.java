@@ -4,6 +4,7 @@ import com.example.club_service.model.Membership;
 import com.example.club_service.service.ClubService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -43,13 +44,13 @@ public class MembershipController {
 
     @Operation(summary = "Créer une adhésion")
     @PostMapping
-    public ResponseEntity<Membership> createMembership(@RequestBody Membership membership) {
+    public ResponseEntity<Membership> createMembership(@Valid @RequestBody Membership membership) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clubService.createMembership(membership));
     }
 
     @Operation(summary = "Modifier une adhésion")
     @PutMapping("/{id}")
-    public Membership updateMembership(@PathVariable Long id, @RequestBody Membership membership) {
+    public Membership updateMembership(@PathVariable Long id, @Valid @RequestBody Membership membership) {
         return clubService.updateMembership(id, membership)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Adhésion introuvable : " + id));
     }

@@ -1,6 +1,7 @@
 package com.example.club_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "clubs")
@@ -10,9 +11,15 @@ public class Club {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le nom du club est obligatoire")
     private String nom;
+
+    @NotBlank(message = "La description du club est obligatoire")
     private String description;
+
+    @NotBlank(message = "Le responsable du club est obligatoire")
     private String responsable;
+
     private String category; // SPORT | CULTURE | TECH
     private String status;   // PENDING | ACTIVE | SUSPENDED
     private String ownerUserId;

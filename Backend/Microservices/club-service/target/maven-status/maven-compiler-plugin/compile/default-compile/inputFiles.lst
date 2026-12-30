@@ -1,6 +1,7 @@
 C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\ClubHealthIndicator.java
 C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\ClubServiceApplication.java
 C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\config\ClubProperties.java
+C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\config\GlobalExceptionHandler.java
 C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\config\OpenApiConfig.java
 C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\config\SecurityConfig.java
 C:\Users\Alaa\IdeaProjects\CampusEvents\Backend\Microservices\club-service\src\main\java\com\example\club_service\controller\ClubController.java

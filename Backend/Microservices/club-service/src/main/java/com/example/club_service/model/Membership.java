@@ -1,6 +1,9 @@
 package com.example.club_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,8 +14,13 @@ public class Membership {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "L'identifiant du club est obligatoire")
+    @Positive(message = "L'identifiant du club doit être positif")
     private Long clubId;
+
+    @NotBlank(message = "L'identifiant de l'utilisateur est obligatoire")
     private String userId;
+
     private String role; // MANAGER | MEMBER
     private LocalDateTime joinedAt;
 

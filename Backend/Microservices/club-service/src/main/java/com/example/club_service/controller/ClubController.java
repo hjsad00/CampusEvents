@@ -5,8 +5,10 @@ import com.example.club_service.service.ClubService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -41,18 +43,20 @@ public class ClubController {
     @Operation(summary = "Créer un nouveau club")
     @ApiResponse(responseCode = "201", description = "Club créé")
     @PostMapping
-    public ResponseEntity<Club> createClub(@RequestBody Club club) {
+    public ResponseEntity<Club> createClub(@Valid @RequestBody Club club) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clubService.create(club));
     }
 
     @Operation(summary = "Modifier un club existant")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}")
-    public Club updateClub(@PathVariable Long id, @RequestBody Club club) {
+    public Club updateClub(@PathVariable Long id, @Valid @RequestBody Club club) {
         return clubService.update(id, club)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Club introuvable : " + id));
     }
 
     @Operation(summary = "Valider un club")
+    @PreAuthorize("hasRole('admin')")
     @PutMapping("/{id}/validate")
     public Club validateClub(@PathVariable Long id) {
         return clubService.validateClub(id)
@@ -60,6 +64,7 @@ public class ClubController {
     }
 
     @Operation(summary = "Suspendre un club")
+    @PreAuthorize("hasRole('admin')")
     @PutMapping("/{id}/suspend")
     public Club suspendClub(@PathVariable Long id) {
         return clubService.suspendClub(id)
@@ -68,6 +73,7 @@ public class ClubController {
 
     @Operation(summary = "Supprimer un club")
     @ApiResponse(responseCode = "204", description = "Club supprimé")
+    @PreAuthorize("hasRole('admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteClub(@PathVariable Long id) {
         if (!clubService.delete(id)) {
