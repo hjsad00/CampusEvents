@@ -8,13 +8,17 @@ import com.example.event_service.model.Event;
 import com.example.event_service.producer.EventProducer;
 import com.example.event_service.repository.CategoryRepository;
 import com.example.event_service.repository.EventRepository;
+import feign.FeignException;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 public class EventService {
@@ -66,21 +70,20 @@ public class EventService {
     }
 
     public Event create(Event event) {
-        // Vérification synchrone optionnelle (dégradation gracieuse si club-service / venue-service ne sont pas démarrés)
         if (event.getClubId() != null) {
-            try {
-                ClubDTO club = clubClient.getClubById(event.getClubId());
-                log.info("Club organisateur vérifié via OpenFeign : {} (id={})", club.getNom(), club.getId());
-            } catch (Exception e) {
-                log.warn("club-service indisponible lors de la création de l'événement : {}", e.getMessage());
-            }
+            ClubDTO club = executeFeignCall(
+                    "club-service",
+                    "Club introuvable dans club-service : " + event.getClubId(),
+                    () -> clubClient.getClubById(event.getClubId())
+            );
+            log.info("Club organisateur vérifié via OpenFeign (200) : {} (id={})", club.getNom(), club.getId());
         }
-        try {
-            String venueStatus = venueClient.checkVenueAvailability();
-            log.info("Réponse venue-service via OpenFeign : {}", venueStatus);
-        } catch (Exception e) {
-            log.warn("venue-service indisponible lors de la création de l'événement : {}", e.getMessage());
-        }
+        String venueStatus = executeFeignCall(
+                "venue-service",
+                "Endpoint venue-service introuvable",
+                venueClient::checkVenueAvailability
+        );
+        log.info("Réponse venue-service via OpenFeign (200) : {}", venueStatus);
 
         event.setId(null);
         if (event.getStatut() == null || event.getStatut().isBlank()) {
@@ -131,12 +134,37 @@ public class EventService {
 
     public ClubDTO getClubDetails(Long clubId) {
         log.info("Appel OpenFeign synchrone vers club-service pour le club {}", clubId);
-        return clubClient.getClubById(clubId);
+        return executeFeignCall(
+                "club-service",
+                "Club introuvable dans club-service : " + clubId,
+                () -> clubClient.getClubById(clubId)
+        );
     }
 
     public String checkVenueService() {
         log.info("Appel OpenFeign synchrone vers venue-service");
-        return venueClient.checkVenueAvailability();
+        return executeFeignCall(
+                "venue-service",
+                "Endpoint venue-service introuvable",
+                venueClient::checkVenueAvailability
+        );
+    }
+
+    private <T> T executeFeignCall(String serviceName, String notFoundMessage, Supplier<T> feignCall) {
+        try {
+            return feignCall.get();
+        } catch (FeignException.NotFound ex) {
+            log.warn("{} a renvoyé 404 : {}", serviceName, ex.getMessage());
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFoundMessage, ex);
+        } catch (FeignException ex) {
+            if (ex.status() == HttpStatus.UNAUTHORIZED.value() || ex.status() == HttpStatus.FORBIDDEN.value()) {
+                HttpStatus authStatus = HttpStatus.valueOf(ex.status());
+                log.warn("{} a refusé l'accès ({}) : {}", serviceName, ex.status(), ex.getMessage());
+                throw new ResponseStatusException(authStatus, serviceName + " a refusé la requête", ex);
+            }
+            log.error("{} indisponible (status={}) : {}", serviceName, ex.status(), ex.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, serviceName + " indisponible", ex);
+        }
     }
 
     // --- Categories CRUD ---

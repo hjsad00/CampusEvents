@@ -6,8 +6,10 @@ import com.example.event_service.service.EventService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -41,19 +43,22 @@ public class EventController {
 
     @Operation(summary = "Créer un nouvel événement")
     @ApiResponse(responseCode = "201", description = "Événement créé")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PostMapping
-    public ResponseEntity<Event> createEvent(@RequestBody Event event) {
+    public ResponseEntity<Event> createEvent(@Valid @RequestBody Event event) {
         return ResponseEntity.status(HttpStatus.CREATED).body(eventService.create(event));
     }
 
     @Operation(summary = "Modifier un événement existant")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}")
-    public Event updateEvent(@PathVariable Long id, @RequestBody Event event) {
+    public Event updateEvent(@PathVariable Long id, @Valid @RequestBody Event event) {
         return eventService.update(id, event)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Événement introuvable : " + id));
     }
 
     @Operation(summary = "Publier un événement")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}/publish")
     public Event publishEvent(@PathVariable Long id) {
         return eventService.publishEvent(id)
@@ -61,6 +66,7 @@ public class EventController {
     }
 
     @Operation(summary = "Annuler un événement")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}/cancel")
     public Event cancelEvent(@PathVariable Long id) {
         return eventService.cancelEvent(id)
@@ -69,6 +75,7 @@ public class EventController {
 
     @Operation(summary = "Supprimer un événement")
     @ApiResponse(responseCode = "204", description = "Événement supprimé")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteEvent(@PathVariable Long id) {
         if (!eventService.delete(id)) {

@@ -1,6 +1,8 @@
 package com.example.event_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "events")
@@ -10,14 +12,25 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le nom de l'événement est obligatoire")
     private String nom;
+
+    @NotBlank(message = "La description est obligatoire")
     private String description;
+
+    @NotBlank(message = "La date est obligatoire")
     private String date;
+
+    @NotBlank(message = "Le lieu est obligatoire")
     private String lieu;
+
     private String statut; // OUVERT | PUBLISHED | CANCELLED
     private Long clubId;
     private Long venueId;
+
+    @Min(value = 1, message = "Le nombre maximum de participants doit être au moins 1")
     private Integer maxParticipants;
+
     private Long categoryId;
 
     public Event() {

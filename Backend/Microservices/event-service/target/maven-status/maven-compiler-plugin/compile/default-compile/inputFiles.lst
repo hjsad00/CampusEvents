@@ -1,6 +1,8 @@
 C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\client\ClubClient.java
 C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\client\VenueClient.java
 C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\EventProperties.java
+C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\FeignAuthConfig.java
+C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\GlobalExceptionHandler.java
 C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\OpenApiConfig.java
 C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\config\SecurityConfig.java
 C:\Users\Saada\OneDrive\Desktop\microservices-projet\CampusEvents\Backend\Microservices\event-service\src\main\java\com\example\event_service\controller\CategoryController.java
