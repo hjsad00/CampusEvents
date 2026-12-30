@@ -1,3 +1,6 @@
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\client\EventClient.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\FeignAuthConfig.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\GlobalExceptionHandler.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\OpenApiConfig.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\RabbitMQConfig.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\RegistrationNotificationProperties.java
@@ -5,6 +8,7 @@ C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-serv
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\consumer\EventConsumer.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\controller\RegistrationController.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\controller\TicketController.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\EventDTO.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\HelloController.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\model\Registration.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\model\Ticket.java

@@ -1,6 +1,8 @@
 package com.example.registration_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,7 +13,10 @@ public class Registration {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "L'identifiant de l'événement est obligatoire")
     private Long eventId;
+
+    @NotBlank(message = "L'identifiant de l'utilisateur est obligatoire")
     private String userId;
     private String status; // CONFIRMED | WAITLISTED | CANCELLED
     private Integer position;

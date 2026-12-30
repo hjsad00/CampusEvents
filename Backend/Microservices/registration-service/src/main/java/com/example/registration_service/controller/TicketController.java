@@ -4,8 +4,10 @@ import com.example.registration_service.model.Ticket;
 import com.example.registration_service.service.RegistrationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -43,19 +45,22 @@ public class TicketController {
     }
 
     @Operation(summary = "Créer un billet manuellement")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PostMapping
-    public ResponseEntity<Ticket> createTicket(@RequestBody Ticket ticket) {
+    public ResponseEntity<Ticket> createTicket(@Valid @RequestBody Ticket ticket) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registrationService.createTicket(ticket));
     }
 
     @Operation(summary = "Modifier un billet")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}")
-    public Ticket updateTicket(@PathVariable Long id, @RequestBody Ticket ticket) {
+    public Ticket updateTicket(@PathVariable Long id, @Valid @RequestBody Ticket ticket) {
         return registrationService.updateTicket(id, ticket)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Billet introuvable : " + id));
     }
 
     @Operation(summary = "Valider le check-in d'un billet (passe à USED)")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @PutMapping("/{id}/checkin")
     public Ticket checkInTicket(@PathVariable Long id, @RequestParam(defaultValue = "manager-1") String managerId) {
         return registrationService.checkInTicket(id, managerId)
@@ -63,6 +68,7 @@ public class TicketController {
     }
 
     @Operation(summary = "Supprimer un billet")
+    @PreAuthorize("hasAnyRole('club_manager', 'admin')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTicket(@PathVariable Long id) {
         if (!registrationService.deleteTicket(id)) {

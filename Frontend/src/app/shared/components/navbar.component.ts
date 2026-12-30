@@ -40,11 +40,11 @@ import { AuthService } from '../../core/auth/auth.service';
 
           @if (auth.isClubManager()) {
             <a routerLink="/club" routerLinkActive="active-link">Espace Club</a>
+            <a routerLink="/ml" routerLinkActive="active-link">IA / ML</a>
           }
 
           @if (auth.isAdmin()) {
             <a routerLink="/admin" routerLinkActive="active-link">Admin</a>
-            <a routerLink="/ml" routerLinkActive="active-link">IA / ML</a>
           }
         </nav>
 
@@ -100,10 +100,10 @@ import { AuthService } from '../../core/auth/auth.service';
           }
           @if (auth.isClubManager()) {
             <a routerLink="/club" (click)="mobileOpen.set(false)">Espace Club</a>
+            <a routerLink="/ml" (click)="mobileOpen.set(false)">IA / ML</a>
           }
           @if (auth.isAdmin()) {
             <a routerLink="/admin" (click)="mobileOpen.set(false)">Admin</a>
-            <a routerLink="/ml" (click)="mobileOpen.set(false)">IA / ML</a>
           }
         </div>
       }

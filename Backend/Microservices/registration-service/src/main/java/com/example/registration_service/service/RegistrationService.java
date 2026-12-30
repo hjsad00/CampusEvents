@@ -1,11 +1,18 @@
 package com.example.registration_service.service;
 
+import com.example.registration_service.client.EventClient;
+import com.example.registration_service.dto.EventDTO;
 import com.example.registration_service.model.Registration;
 import com.example.registration_service.model.Ticket;
 import com.example.registration_service.repository.RegistrationRepository;
 import com.example.registration_service.repository.TicketRepository;
+import feign.FeignException;
 import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,13 +22,18 @@ import java.util.UUID;
 @Service
 public class RegistrationService {
 
+    private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
+
     private final RegistrationRepository registrationRepository;
     private final TicketRepository ticketRepository;
+    private final EventClient eventClient;
 
     public RegistrationService(RegistrationRepository registrationRepository,
-                               TicketRepository ticketRepository) {
+                               TicketRepository ticketRepository,
+                               EventClient eventClient) {
         this.registrationRepository = registrationRepository;
         this.ticketRepository = ticketRepository;
+        this.eventClient = eventClient;
     }
 
     @PostConstruct
@@ -58,6 +70,40 @@ public class RegistrationService {
 
     public Registration create(Registration registration) {
         registration.setId(null);
+
+        if (registration.getEventId() != null) {
+            try {
+                EventDTO event = eventClient.getEventById(registration.getEventId());
+                if (event != null) {
+                    if ("CANCELLED".equalsIgnoreCase(event.getStatut())) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Impossible de s'inscrire à un événement annulé");
+                    }
+                    if (event.getMaxParticipants() != null && event.getMaxParticipants() > 0) {
+                        long confirmed = registrationRepository.countByEventIdAndStatusIgnoreCase(
+                                registration.getEventId(), "CONFIRMED");
+                        if (confirmed >= event.getMaxParticipants()
+                                && !"CANCELLED".equalsIgnoreCase(registration.getStatus())) {
+                            long waitlisted = registrationRepository.countByEventIdAndStatusIgnoreCase(
+                                    registration.getEventId(), "WAITLISTED");
+                            registration.setStatus("WAITLISTED");
+                            if (registration.getPosition() == null) {
+                                registration.setPosition((int) waitlisted + 1);
+                            }
+                        }
+                    }
+                }
+            } catch (FeignException.NotFound ex) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Événement introuvable : " + registration.getEventId());
+            } catch (ResponseStatusException ex) {
+                throw ex;
+            } catch (Exception ex) {
+                log.warn("event-service indisponible lors de la vérification de l'événement {} : {}",
+                        registration.getEventId(), ex.getMessage());
+            }
+        }
+
         registration.register();
         Registration saved = registrationRepository.save(registration);
 
@@ -65,6 +111,10 @@ public class RegistrationService {
             issueTicketFor(saved.getId());
         }
         return saved;
+    }
+
+    public EventDTO getEventDetails(Long eventId) {
+        return eventClient.getEventById(eventId);
     }
 
     public Optional<Registration> update(Long id, Registration updated) {
