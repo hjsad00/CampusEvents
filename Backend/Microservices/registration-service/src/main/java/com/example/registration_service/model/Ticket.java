@@ -1,7 +1,9 @@
 package com.example.registration_service.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -12,11 +14,17 @@ public class Ticket {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull(message = "L'identifiant de l'inscription est obligatoire")
+    @Column(name = "registration_id", nullable = false)
     private Long registrationId;
+
     private String code;
     private String qrPayload;
-    private String status; // VALID | USED | CANCELLED
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "status", nullable = false, length = 32)
+    private TicketStatus status;
+
     private LocalDateTime issuedAt;
     private LocalDateTime checkedInAt;
     private String checkedInBy;
@@ -24,7 +32,7 @@ public class Ticket {
     public Ticket() {
     }
 
-    public Ticket(Long id, Long registrationId, String code, String qrPayload, String status,
+    public Ticket(Long id, Long registrationId, String code, String qrPayload, TicketStatus status,
                   LocalDateTime issuedAt, LocalDateTime checkedInAt, String checkedInBy) {
         this.id = id;
         this.registrationId = registrationId;
@@ -37,11 +45,11 @@ public class Ticket {
     }
 
     public boolean isValid() {
-        return "VALID".equalsIgnoreCase(this.status);
+        return this.status == TicketStatus.VALID;
     }
 
     public void checkIn(String managerId) {
-        this.status = "USED";
+        this.status = TicketStatus.USED;
         this.checkedInAt = LocalDateTime.now();
         this.checkedInBy = managerId;
     }
@@ -78,11 +86,11 @@ public class Ticket {
         this.qrPayload = qrPayload;
     }
 
-    public String getStatus() {
+    public TicketStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(TicketStatus status) {
         this.status = status;
     }
 

@@ -1,59 +1,113 @@
 package com.example.registration_service.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "registrations")
+@Table(
+        name = "registrations",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_registrations_active_key",
+                columnNames = "active_key"
+        )
+)
 public class Registration {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull(message = "L'identifiant de l'événement est obligatoire")
+    @Column(name = "event_id", nullable = false)
     private Long eventId;
 
-    @NotBlank(message = "L'identifiant de l'utilisateur est obligatoire")
+    @Column(name = "user_id", nullable = false)
     private String userId;
-    private String status; // CONFIRMED | WAITLISTED | CANCELLED
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "status", nullable = false, length = 32)
+    private RegistrationStatus status;
+
     private Integer position;
+
+    @Column(name = "registered_at", nullable = false)
     private LocalDateTime registeredAt;
+
+    /**
+     * Clé d'unicité renseignée uniquement pour les inscriptions actives (CONFIRMED ou WAITLISTED).
+     * Null lorsque status == CANCELLED afin d'autoriser une réinscription après annulation tout en
+     * protégeant les doublons actifs au niveau de la base de données.
+     */
+    @Column(name = "active_key", length = 160)
+    private String activeKey;
 
     public Registration() {
     }
 
-    public Registration(Long id, Long eventId, String userId, String status, Integer position, LocalDateTime registeredAt) {
+    public Registration(Long id, Long eventId, String userId, RegistrationStatus status,
+                        Integer position, LocalDateTime registeredAt) {
         this.id = id;
         this.eventId = eventId;
         this.userId = userId;
         this.status = status;
         this.position = position;
         this.registeredAt = registeredAt;
+        syncActiveKey();
     }
 
-    public void register() {
-        if (this.status == null || this.status.isBlank()) {
-            this.status = "CONFIRMED";
+    @PrePersist
+    @PreUpdate
+    public void syncActiveKey() {
+        if (this.status == RegistrationStatus.CANCELLED) {
+            this.activeKey = null;
+        } else if (this.eventId != null && this.userId != null) {
+            this.activeKey = this.eventId + ":" + this.userId;
         }
+    }
+
+    public void confirm(LocalDateTime serverTimestamp) {
+        this.status = RegistrationStatus.CONFIRMED;
+        this.position = null;
         if (this.registeredAt == null) {
-            this.registeredAt = LocalDateTime.now();
+            this.registeredAt = serverTimestamp;
         }
+        syncActiveKey();
+    }
+
+    public void waitlist(int position, LocalDateTime serverTimestamp) {
+        this.status = RegistrationStatus.WAITLISTED;
+        this.position = position;
+        if (this.registeredAt == null) {
+            this.registeredAt = serverTimestamp;
+        }
+        syncActiveKey();
     }
 
     public void cancel() {
-        this.status = "CANCELLED";
+        this.status = RegistrationStatus.CANCELLED;
+        this.position = null;
+        this.activeKey = null;
     }
 
     public void promote() {
-        this.status = "CONFIRMED";
+        this.status = RegistrationStatus.CONFIRMED;
         this.position = null;
+        syncActiveKey();
     }
 
     public boolean isConfirmed() {
-        return "CONFIRMED".equalsIgnoreCase(this.status);
+        return this.status == RegistrationStatus.CONFIRMED;
+    }
+
+    public boolean isWaitlisted() {
+        return this.status == RegistrationStatus.WAITLISTED;
+    }
+
+    public boolean isCancelled() {
+        return this.status == RegistrationStatus.CANCELLED;
     }
 
     public Long getId() {
@@ -70,6 +124,7 @@ public class Registration {
 
     public void setEventId(Long eventId) {
         this.eventId = eventId;
+        syncActiveKey();
     }
 
     public String getUserId() {
@@ -78,14 +133,16 @@ public class Registration {
 
     public void setUserId(String userId) {
         this.userId = userId;
+        syncActiveKey();
     }
 
-    public String getStatus() {
+    public RegistrationStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(RegistrationStatus status) {
         this.status = status;
+        syncActiveKey();
     }
 
     public Integer getPosition() {
@@ -102,5 +159,9 @@ public class Registration {
 
     public void setRegisteredAt(LocalDateTime registeredAt) {
         this.registeredAt = registeredAt;
+    }
+
+    public String getActiveKey() {
+        return activeKey;
     }
 }

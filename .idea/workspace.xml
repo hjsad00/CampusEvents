@@ -5,33 +5,72 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a260861e-5d61-4a10-a105-f295777183e1" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/api_gateway/ApiGatewayApplication.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/api_gateway/ApiGatewayApplication.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/api_gateway/FallbackController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/api_gateway/FallbackController.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/api_gateway/SecurityConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/api_gateway/SecurityConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/ClubLoadBalancerConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/ClubLoadBalancerConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/EventLoadBalancerConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/EventLoadBalancerConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/FeedbackLoadBalancerConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/FeedbackLoadBalancerConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/MlLoadBalancerConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/MlLoadBalancerConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/RegistrationLoadBalancerConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/RegistrationLoadBalancerConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/VenueLoadBalancerConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/classes/com/example/loadbalancer/VenueLoadBalancerConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/GateWay/target/test-classes/com/example/api_gateway/ApiGatewayApplicationTests.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/GateWay/target/test-classes/com/example/api_gateway/ApiGatewayApplicationTests.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/EventHealthIndicator.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/EventHealthIndicator.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/EventServiceApplication.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/EventServiceApplication.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/HelloController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/HelloController.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/client/ClubClient.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/client/ClubClient.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/config/OpenApiConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/config/OpenApiConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/config/SecurityConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/config/SecurityConfig.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/controller/CategoryController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/controller/CategoryController.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/controller/EventController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/controller/EventController.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/dto/ClubDTO.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/dto/ClubDTO.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/model/Category.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/model/Category.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/model/Event.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/model/Event.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/producer/EventProducer.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/producer/EventProducer.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/repository/CategoryRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/repository/CategoryRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/repository/EventRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/repository/EventRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/service/EventService.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/classes/com/example/event_service/service/EventService.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Backend/Microservices/event-service/target/test-classes/com/example/event_service/EventServiceApplicationTests.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/event-service/target/test-classes/com/example/event_service/EventServiceApplicationTests.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubHealthIndicator.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubHealthIndicator.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubServiceApplication.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/ClubServiceApplication.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/HelloController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/HelloController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/OpenApiConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/OpenApiConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/SecurityConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/config/SecurityConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ClubController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ClubController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/MembershipController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/MembershipController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ValidationRequestController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/controller/ValidationRequestController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Club.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Club.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Membership.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/Membership.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/ValidationRequest.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/model/ValidationRequest.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ClubRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ClubRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/MembershipRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/MembershipRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ValidationRequestRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/repository/ValidationRequestRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/service/ClubService.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/classes/com/example/club_service/service/ClubService.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/club-service/target/test-classes/com/example/club_service/ClubServiceApplicationTests.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/club-service/target/test-classes/com/example/club_service/ClubServiceApplicationTests.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/pom.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/RegistrationHealthIndicator.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/RegistrationHealthIndicator.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/client/EventClient.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/client/EventClient.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/FeignAuthConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/FeignAuthConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/OpenApiConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/OpenApiConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/SecurityConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/config/SecurityConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/consumer/EventConsumer.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/consumer/EventConsumer.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/controller/RegistrationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/controller/RegistrationController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/controller/TicketController.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/controller/TicketController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/model/Registration.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/model/Registration.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/model/Ticket.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/model/Ticket.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/repository/RegistrationRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/repository/RegistrationRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/repository/TicketRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/repository/TicketRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/service/RegistrationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/java/com/example/registration_service/service/RegistrationService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/main/resources/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/test/java/com/example/registration_service/RegistrationServiceApplicationTests.java" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/test/java/com/example/registration_service/RegistrationServiceApplicationTests.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/test/resources/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/src/test/resources/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/HelloController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/HelloController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/RegistrationHealthIndicator.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/RegistrationHealthIndicator.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/RegistrationServiceApplication.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/RegistrationServiceApplication.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/config/OpenApiConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/config/OpenApiConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/config/RabbitMQConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/config/RabbitMQConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/config/SecurityConfig.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/config/SecurityConfig.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/consumer/EventConsumer.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/consumer/EventConsumer.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/controller/RegistrationController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/controller/RegistrationController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/controller/TicketController.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/controller/TicketController.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/model/Registration.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/model/Registration.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/model/Ticket.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/model/Ticket.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/repository/RegistrationRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/repository/RegistrationRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/repository/TicketRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/repository/TicketRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/service/RegistrationService.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/classes/com/example/registration_service/service/RegistrationService.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/registration-service-0.0.1-SNAPSHOT.jar" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/registration-service-0.0.1-SNAPSHOT.jar" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/registration-service-0.0.1-SNAPSHOT.jar.original" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/registration-service-0.0.1-SNAPSHOT.jar.original" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/test-classes/application.properties" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/test-classes/application.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/test-classes/com/example/registration_service/RegistrationServiceApplicationTests.class" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/Microservices/registration-service/target/test-classes/com/example/registration_service/RegistrationServiceApplicationTests.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Backend/config-repo/registration-service.properties" beforeDir="false" afterPath="$PROJECT_DIR$/Backend/config-repo/registration-service.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Frontend/node_modules/.package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/Frontend/node_modules/.package-lock.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ml-data/state.json" beforeDir="false" afterPath="$PROJECT_DIR$/ml-data/state.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -73,44 +112,45 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;JUnit.All in api-gateway (1).executor&quot;: &quot;Run&quot;,
-    &quot;JUnit.All in api-gateway.executor&quot;: &quot;Debug&quot;,
-    &quot;Maven.api-gateway [compile].executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
-    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
-    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
-    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;Spring Boot.ApiGatewayApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.ClubServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.EurekaApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.EventServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.RegistrationServiceApplication (8091).executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.RegistrationServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;Spring Boot.VenueServiceApplication.executor&quot;: &quot;Run&quot;,
-    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
-    &quot;copilot.chat.legacySessionMetadata.migrated&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
-    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/Saada/OneDrive/Desktop/microservices-projet/CampusEvents&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;run.configurations.included.in.services&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;org.jetbrains.plugins.github.ui.GithubSettingsConfigurable&quot;,
-    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "JUnit.All in api-gateway (1).executor": "Run",
+    "JUnit.All in api-gateway.executor": "Debug",
+    "Maven.api-gateway [compile].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RequestMappingsPanelOrder0": "0",
+    "RequestMappingsPanelOrder1": "1",
+    "RequestMappingsPanelWidth0": "75",
+    "RequestMappingsPanelWidth1": "75",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "Spring Boot.ApiGatewayApplication.executor": "Run",
+    "Spring Boot.ClubServiceApplication.executor": "Run",
+    "Spring Boot.EurekaApplication.executor": "Run",
+    "Spring Boot.EventServiceApplication.executor": "Run",
+    "Spring Boot.RegistrationServiceApplication (8091).executor": "Run",
+    "Spring Boot.RegistrationServiceApplication.executor": "Run",
+    "Spring Boot.VenueServiceApplication.executor": "Run",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "copilot.chat.legacySessionMetadata.migrated": "true",
+    "git-widget-placeholder": "main",
+    "ignore.virus.scanning.warn.message": "true",
+    "junie.onboarding.icon.badge.shown": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/Saada/OneDrive/Desktop/microservices-projet/CampusEvents",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "run.configurations.included.in.services": "true",
+    "settings.editor.selected.configurable": "org.jetbrains.plugins.github.ui.GithubSettingsConfigurable",
+    "to.speed.mode.migration.done": "true",
+    "ts.external.directory.path": "C:\\Users\\delho\\IdeaProjects\\CampusEvents\\Frontend\\node_modules\\typescript\\lib",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="ReactorSettings">
     <option name="notificationShown" value="true" />
   </component>
@@ -206,6 +246,14 @@
     <list>
       <item itemvalue="JUnit.All in api-gateway" />
       <item itemvalue="JUnit.All in api-gateway (1)" />
+      <item itemvalue="Spring Boot.ApiGatewayApplication" />
+      <item itemvalue="Spring Boot.ClubServiceApplication" />
+      <item itemvalue="Spring Boot.EurekaApplication" />
+      <item itemvalue="Spring Boot.EventServiceApplication" />
+      <item itemvalue="Spring Boot.FeedbackServiceApplication" />
+      <item itemvalue="Spring Boot.RegistrationServiceApplication" />
+      <item itemvalue="Spring Boot.RegistrationServiceApplication (8091)" />
+      <item itemvalue="Spring Boot.VenueServiceApplication" />
     </list>
     <recent_temporary>
       <list>

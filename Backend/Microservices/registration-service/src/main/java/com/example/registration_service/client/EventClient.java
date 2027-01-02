@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 /**
  * Client OpenFeign synchrone pour récupérer les événements depuis event-service via Eureka.
  */
-@FeignClient(name = "event-service")
+@FeignClient(name = "event-service", fallbackFactory = EventClientFallbackFactory.class)
 public interface EventClient {
 
     @GetMapping("/api/events/{id}")

@@ -1,4 +1,5 @@
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\client\EventClient.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\client\EventClientFallbackFactory.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\FeignAuthConfig.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\GlobalExceptionHandler.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\config\OpenApiConfig.java
@@ -9,9 +10,20 @@ C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-serv
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\controller\RegistrationController.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\controller\TicketController.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\EventDTO.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\RegistrationRequest.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\RegistrationResponse.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\RegistrationUpdateRequest.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\TicketRequest.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\dto\TicketResponse.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\exception\ConflictException.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\exception\RemoteAuthException.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\exception\RemoteEventNotFoundException.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\exception\RemoteServiceUnavailableException.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\HelloController.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\model\Registration.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\model\RegistrationStatus.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\model\Ticket.java
+C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\model\TicketStatus.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\RegistrationHealthIndicator.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\RegistrationServiceApplication.java
 C:\Users\delho\IdeaProjects\CampusEvents\Backend\Microservices\registration-service\src\main\java\com\example\registration_service\repository\RegistrationRepository.java

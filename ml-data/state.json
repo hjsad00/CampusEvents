@@ -1,7 +1,7 @@
 {
   "job_seq": 1,
   "model_seq": 1,
-  "pred_seq": 0,
+  "pred_seq": 2,
   "training_jobs": [
     {
       "type": "ATTENDANCE",
@@ -27,5 +27,40 @@
       "id": 1
     }
   ],
-  "predictions": []
+  "predictions": [
+    {
+      "modelVersion": "1.0.0",
+      "requestedBy": "elyes",
+      "input": {
+        "capacity": 250,
+        "category": "TECH",
+        "dayOfWeek": "FRI",
+        "leadDays": 14
+      },
+      "id": 1,
+      "output": {
+        "predictedAttendance": 183,
+        "confidence": 0.79,
+        "fillRate": 0.732
+      },
+      "createdAt": "2026-12-30T02:52:27.539548"
+    },
+    {
+      "modelVersion": "1.0.0",
+      "requestedBy": "elyes",
+      "input": {
+        "capacity": 250,
+        "category": "ART",
+        "dayOfWeek": "SAT",
+        "leadDays": 15
+      },
+      "id": 2,
+      "output": {
+        "predictedAttendance": 139,
+        "confidence": 0.86,
+        "fillRate": 0.556
+      },
+      "createdAt": "2026-12-30T09:42:10.632544"
+    }
+  ]
 }
