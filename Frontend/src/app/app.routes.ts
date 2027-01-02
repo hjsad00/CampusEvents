@@ -9,7 +9,49 @@ export const routes: Routes = [
       import('./features/public/home/home.component').then((m) => m.HomeComponent),
   },
   {
+    path: 'about',
+    data: { section: 'about' },
+    loadComponent: () =>
+      import('./features/public/info-page/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'how-it-works',
+    data: { section: 'how-it-works' },
+    loadComponent: () =>
+      import('./features/public/info-page/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'benefits',
+    data: { section: 'benefits' },
+    loadComponent: () =>
+      import('./features/public/info-page/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'faq',
+    data: { section: 'faq' },
+    loadComponent: () =>
+      import('./features/public/info-page/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
+    path: 'contact',
+    data: { section: 'contact' },
+    loadComponent: () =>
+      import('./features/public/info-page/info-page.component').then((m) => m.InfoPageComponent),
+  },
+  {
     path: 'login',
+    loadComponent: () =>
+      import('./features/public/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'signup',
+    data: { mode: 'signup' },
+    loadComponent: () =>
+      import('./features/public/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'register',
+    data: { mode: 'signup' },
     loadComponent: () =>
       import('./features/public/login/login.component').then((m) => m.LoginComponent),
   },

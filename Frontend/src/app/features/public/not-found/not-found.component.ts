@@ -1,16 +1,15 @@
 import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, RouterLink],
   template: `
     <div class="page-container error-center">
       <div class="ce-card error-card">
-        <mat-icon class="big-icon">search_off</mat-icon>
+        <i class="fa-solid fa-magnifying-glass big-icon"></i>
         <h1>404 — Page introuvable</h1>
         <p>La page demandée n'existe pas ou a été déplacée.</p>
         <a mat-flat-button class="ce-btn-gradient" routerLink="/">Retour à l'accueil</a>
@@ -31,12 +30,13 @@ import { RouterLink } from '@angular/router';
         padding: 36px 28px;
       }
       .big-icon {
-        font-size: 56px;
-        width: 56px;
-        height: 56px;
-        color: #2563eb;
-        margin: 0 auto 12px;
+        font-size: 52px;
+        color: #60a5fa;
+        display: block;
+        margin: 0 auto 14px;
       }
+      .error-card h1 { color: #ffffff; }
+      .error-card p { color: var(--ce-muted); }
     `,
   ],
 })

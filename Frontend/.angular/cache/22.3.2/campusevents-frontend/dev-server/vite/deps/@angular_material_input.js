@@ -1,19 +1,18 @@
 import { t as coerceBooleanProperty } from "./coercion-jtlG8Yt7.js";
-import { t as getSupportedInputTypes } from "./platform-o1rz8Btk.js";
+import { t as getSupportedInputTypes } from "./platform-B_zVUNjT.js";
 import { AutofillMonitor, TextFieldModule } from "./@angular_cdk_text-field.js";
-import { En as ElementRef, Gi as setClassMetadata, In as Input, Mc as InjectionToken, O as booleanAttribute, Pl as ɵɵdefineInjector, Vc as NgZone, _l as isSignal, _o as ɵɵdomProperty, ao as ɵɵdefineDirective, ba as ɵɵattribute, da as ɵɵProvidersFeature, es as ɵɵlistener, ir as Renderer2, ml as inject, oo as ɵɵdefineNgModule, qn as NgModule, sl as effect, ua as ɵɵNgOnChangesFeature, wa as ɵɵclassProp, wn as Directive } from "./core-BzVHCJ5n.js";
-import "./a11y-B4_HvKWT.js";
-import { t as Platform } from "./_platform-chunk-Ly8FjkLc.js";
+import { Bo as ɵɵlistener, Ga as ɵɵdefineDirective, Ka as ɵɵdefineNgModule, Nn as NgModule, O as booleanAttribute, Sn as Input, Wn as Renderer2, Xi as ɵɵNgOnChangesFeature, Zi as ɵɵProvidersFeature, fn as ElementRef, ji as setClassMetadata, oa as ɵɵattribute, ro as ɵɵdomProperty, ua as ɵɵclassProp, un as Directive } from "./core-Bl9l7gCb.js";
 import { FormGroupDirective, NgControl, NgForm, Validators } from "./@angular_forms.js";
-import { t as _IdGenerator } from "./_id-generator-chunk-BOqhQE7W.js";
-import { t as FORM_FIELD } from "./signals-VF2vkbvm.js";
+import { t as Platform } from "./_platform-chunk-DrhFqwJb.js";
+import { t as FORM_FIELD } from "./signals-BHF-g-_K.js";
 import { Wn as Subject } from "./zipWith-D617aW5W.js";
-import { c as MatFormField, d as MatLabel, f as MatPrefix, l as MatFormFieldControl, p as MatSuffix, r as MAT_FORM_FIELD, s as MatError, t as MatFormFieldModule, u as MatHint } from "./form-field-Dy0by6Kr.js";
+import { Sn as effect, Tr as inject, W as InjectionToken, Yr as isSignal, da as ɵɵdefineInjector, tt as NgZone } from "./_resource-chunk-BW2c55V2.js";
+import { c as MatFormField, d as MatLabel, f as MatPrefix, l as MatFormFieldControl, p as MatSuffix, r as MAT_FORM_FIELD, s as MatError, t as MatFormFieldModule, u as MatHint } from "./form-field-BPKo1aU7.js";
+import { t as _IdGenerator } from "./_id-generator-chunk-CXpEweWZ.js";
 import { r as _defineProperty } from "./asyncToGenerator-CE9zIWF7.js";
-import { n as ErrorStateMatcher, t as _ErrorStateTracker } from "./_error-state-chunk-H89fFZqz.js";
-import { t as BidiModule } from "./bidi-M5vAj7K-.js";
-import "./observers-private-gWx-wc42.js";
-import "./_animation-chunk-D1E6Ew8C.js";
+import { n as ErrorStateMatcher, t as _ErrorStateTracker } from "./_error-state-chunk-CWhf8Eg4.js";
+import { t as BidiModule } from "./bidi-C8PkJFXe.js";
+import "./_animation-chunk-DujkPDkK.js";
 // node_modules/@angular/material/fesm2022/_input-value-accessor-chunk.mjs
 var MAT_INPUT_VALUE_ACCESSOR = new InjectionToken("MAT_INPUT_VALUE_ACCESSOR");
 // node_modules/@angular/material/fesm2022/input.mjs

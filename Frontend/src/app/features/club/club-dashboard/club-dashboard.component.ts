@@ -11,7 +11,6 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { forkJoin, of } from 'rxjs';
@@ -53,7 +52,6 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatIconModule,
     MatDividerModule,
     PageLoaderComponent,
     StatusBadgeComponent,
@@ -62,7 +60,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
     <div class="dashboard-shell">
       <aside class="dashboard-sidebar">
         <div class="sidebar-brand">
-          <img src="images/campus-logo.jpg" alt="Logo" />
+          <img src="images/campus-logo.png" alt="Logo" />
           <div>
             <strong>CAMPUS</strong>
             <div class="sub-logo">EVENTS</div>
@@ -70,21 +68,21 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
         </div>
 
         <button class="sidebar-item" [class.active]="section() === 'overview'" (click)="section.set('overview')">
-          <span class="sidebar-item-left"><mat-icon>home</mat-icon> Tableau de bord</span>
+          <span class="sidebar-item-left"><i class="fa-solid fa-house"></i> Tableau de bord</span>
         </button>
         <button class="sidebar-item" [class.active]="section() === 'events'" (click)="section.set('events')">
-          <span class="sidebar-item-left"><mat-icon>event</mat-icon> Mes événements</span>
+          <span class="sidebar-item-left"><i class="fa-solid fa-calendar-days"></i> Mes événements</span>
           <span class="sidebar-count">{{ events().length }}</span>
         </button>
         <button class="sidebar-item" [class.active]="section() === 'clubs'" (click)="section.set('clubs')">
-          <span class="sidebar-item-left"><mat-icon>groups</mat-icon> Membres & Clubs</span>
+          <span class="sidebar-item-left"><i class="fa-solid fa-users"></i> Membres & Clubs</span>
           <span class="sidebar-count">{{ clubs().length }}</span>
         </button>
         <button class="sidebar-item" [class.active]="section() === 'bookings'" (click)="section.set('bookings')">
-          <span class="sidebar-item-left"><mat-icon>meeting_room</mat-icon> Salles réservées</span>
+          <span class="sidebar-item-left"><i class="fa-solid fa-door-open"></i> Salles réservées</span>
         </button>
         <button class="sidebar-item" [class.active]="section() === 'scanner'" (click)="section.set('scanner')">
-          <span class="sidebar-item-left"><mat-icon>confirmation_number</mat-icon> Billetterie & Scan</span>
+          <span class="sidebar-item-left"><i class="fa-solid fa-ticket"></i> Billetterie & Scan</span>
         </button>
 
         <div class="sidebar-bottom">
@@ -102,7 +100,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
         <div class="club-topbar">
           <div class="breadcrumb-sm">Club Manager › {{ sectionTitle() }}</div>
           <div class="top-search-pill">
-            <mat-icon>search</mat-icon>
+            <i class="fa-solid fa-magnifying-glass"></i>
             <input
               type="text"
               [ngModel]="search()"
@@ -120,7 +118,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
         </div>
 
         <div class="dash-top">
-          <h1>Bonjour, {{ auth.displayName() }} 👋</h1>
+          <h1>Bonjour, {{ auth.displayName() }} <i class="fa-solid fa-hand-sparkles" style="color: #fbbf24"></i></h1>
           <button mat-flat-button class="ce-btn-gradient" (click)="section.set('events')">
             + Créer un événement
           </button>
@@ -156,7 +154,10 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
               <div class="stat-card">
                 <div class="stat-label">Note moyenne</div>
                 <div class="stat-value">{{ avgFeedbackScore() }} <small style="font-size: 1rem">/ 5</small></div>
-                <div class="stars-row">★★★★★ <span class="muted">({{ feedbacks().length }} avis)</span></div>
+                <div class="stars-row">
+                  <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                  <span class="muted">({{ feedbacks().length }} avis)</span>
+                </div>
               </div>
             </div>
 
@@ -189,7 +190,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
               </div>
 
               <div class="ce-card scanner-cta">
-                <div class="qr-grad-icon"><mat-icon>qr_code_2</mat-icon></div>
+                <div class="qr-grad-icon"><i class="fa-solid fa-qrcode"></i></div>
                 <h3>Scanner un billet • Entrée rapide</h3>
                 <p>Validez les codes billets (<code>TKT-...</code>) ou payloads QR à l'entrée.</p>
                 <button mat-flat-button class="ce-btn-gradient" (click)="section.set('scanner')">
@@ -225,7 +226,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
                         <td>{{ eventRegCount(ev.id) }} / {{ ev.maxParticipants ?? '∞' }} places</td>
                         <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
                         <td class="btn-row">
-                          <button mat-icon-button color="primary" (click)="section.set('events'); editEvent(ev)"><mat-icon>edit</mat-icon></button>
+                          <button mat-icon-button class="ce-fa-icon-btn" color="primary" (click)="section.set('events'); editEvent(ev)"><i class="fa-solid fa-pen"></i></button>
                           <button mat-stroked-button (click)="section.set('events'); loadRegistrations(ev.id!)">Inscrits</button>
                         </td>
                       </tr>
@@ -282,7 +283,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
                     </div>
                     <div class="btn-row">
                       <app-status-badge [status]="c.status || 'ACTIVE'" />
-                      <button mat-icon-button color="primary" (click)="editClub(c)"><mat-icon>edit</mat-icon></button>
+                      <button mat-icon-button class="ce-fa-icon-btn" color="primary" (click)="editClub(c)"><i class="fa-solid fa-pen"></i></button>
                       <button mat-stroked-button (click)="selectClubMembers(c.id!)">Membres</button>
                     </div>
                   </div>
@@ -320,7 +321,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
               @for (m of memberships(); track m.id) {
                 <div class="list-row">
                   <span><strong>{{ m.userId }}</strong> — {{ m.role }}</span>
-                  <button mat-icon-button color="warn" (click)="deleteMember(m.id!)"><mat-icon>delete</mat-icon></button>
+                  <button mat-icon-button class="ce-fa-icon-btn" color="warn" (click)="deleteMember(m.id!)"><i class="fa-solid fa-trash"></i></button>
                 </div>
               }
             </div>
@@ -401,7 +402,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
                     </div>
                     <div class="btn-row">
                       <app-status-badge [status]="ev.statut || 'OUVERT'" />
-                      <button mat-icon-button color="primary" (click)="editEvent(ev)"><mat-icon>edit</mat-icon></button>
+                      <button mat-icon-button class="ce-fa-icon-btn" color="primary" (click)="editEvent(ev)"><i class="fa-solid fa-pen"></i></button>
                       <button mat-button (click)="publishEvent(ev.id!)">Publier</button>
                       <button mat-button color="warn" (click)="cancelEvent(ev.id!)">Annuler</button>
                       <button mat-stroked-button (click)="loadRegistrations(ev.id!)">Inscrits</button>
@@ -530,7 +531,7 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
                     />
                   </mat-form-field>
                   <button mat-flat-button class="ce-btn-gradient" (click)="validateAndCheckInByCode()">
-                    <mat-icon>qr_code_scanner</mat-icon>
+                    <i class="fa-solid fa-qrcode"></i>
                     Valider & effectuer le check-in
                   </button>
 
@@ -569,47 +570,47 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
   `,
   styles: [
     `
-      .sub-logo { font-size: 0.65rem; letter-spacing: 0.25em; color: #64748b; }
-      .sidebar-bottom { margin-top: 24px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+      .sub-logo { font-size: 0.65rem; letter-spacing: 0.25em; color: var(--ce-muted); }
+      .sidebar-bottom { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--ce-border-soft); }
       .club-user-box { display: flex; align-items: center; gap: 10px; padding: 6px; }
       .club-user-box strong, .club-user-box small { display: block; font-size: 0.82rem; }
-      .club-user-box small { color: #64748b; font-size: 0.75rem; }
+      .club-user-box small { color: var(--ce-muted); font-size: 0.75rem; }
       .club-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-      .top-search-pill { flex: 1; min-width: 220px; max-width: 360px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 7px 14px; }
-      .top-search-pill input { border: none; outline: none; width: 100%; font-size: 0.9rem; background: transparent; }
+      .top-search-pill { flex: 1; min-width: 220px; max-width: 360px; display: flex; align-items: center; gap: 8px; background: var(--ce-surface-soft); border: 1px solid var(--ce-border); border-radius: 999px; padding: 7px 14px; color: var(--ce-muted); }
+      .top-search-pill input { border: none; outline: none; width: 100%; font-size: 0.9rem; background: transparent; color: var(--ce-ink); }
       .admin-profile { display: flex; align-items: center; gap: 8px; }
       .admin-profile strong, .admin-profile small { display: block; line-height: 1.15; }
-      .admin-profile small { color: #64748b; font-size: 0.76rem; }
+      .admin-profile small { color: var(--ce-muted); font-size: 0.76rem; }
       .avatar-circle { width: 34px; height: 34px; border-radius: 50%; background: var(--ce-gradient); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
       .dash-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; }
-      .dash-top h1 { margin: 0; font-size: 1.7rem; font-weight: 800; }
-      .breadcrumb-sm { font-size: 0.82rem; color: #64748b; }
+      .dash-top h1 { margin: 0; font-size: 1.7rem; font-weight: 800; color: #ffffff; }
+      .breadcrumb-sm { font-size: 0.82rem; color: var(--ce-muted); }
       .kpi-flex { display: flex; justify-content: space-between; align-items: center; }
       .spark { width: 72px; height: 34px; }
-      .stars-row { color: #f59e0b; font-size: 0.92rem; margin-top: 6px; }
-      .donut-mini { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#c21875 calc(var(--pct, 0) * 1%), #e2e8f0 0); -webkit-mask: radial-gradient(farthest-side, transparent 62%, #000 64%); mask: radial-gradient(farthest-side, transparent 62%, #000 64%); }
+      .stars-row { color: #fbbf24; font-size: 0.92rem; margin-top: 6px; }
+      .donut-mini { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#c084fc calc(var(--pct, 0) * 1%), rgba(255, 255, 255, 0.1) 0); -webkit-mask: radial-gradient(farthest-side, transparent 62%, #000 64%); mask: radial-gradient(farthest-side, transparent 62%, #000 64%); }
       .overview-grid { display: grid; grid-template-columns: 1.5fr 0.9fr; gap: 20px; }
       .panel { padding: 22px; }
-      .panel h3 { margin: 0 0 12px; font-size: 1.1rem; }
+      .panel h3 { margin: 0 0 12px; font-size: 1.1rem; color: #ffffff; }
       .panel-head { display: flex; justify-content: space-between; align-items: center; }
-      .pill-tag { font-size: 0.76rem; background: #f1f5f9; padding: 4px 10px; border-radius: 999px; font-weight: 600; color: #475569; }
+      .pill-tag { font-size: 0.76rem; background: var(--ce-surface-soft); border: 1px solid var(--ce-border); padding: 4px 10px; border-radius: 999px; font-weight: 600; color: var(--ce-ink-soft); }
       .area-svg { width: 100%; height: 155px; display: block; }
-      .curve-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: #64748b; margin-top: 6px; }
+      .curve-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: var(--ce-muted); margin-top: 6px; }
       .curve-labels span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .scanner-cta { padding: 26px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
       .qr-grad-icon { width: 64px; height: 64px; border-radius: 18px; background: var(--ce-gradient); color: #ffffff; display: flex; align-items: center; justify-content: center; }
-      .qr-grad-icon mat-icon { font-size: 34px; width: 34px; height: 34px; }
+      .qr-grad-icon i { font-size: 30px; }
       .table-wrap { overflow-x: auto; }
       table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f1f5f9; }
-      th { color: #64748b; font-weight: 600; font-size: 0.8rem; background: #f8fafc; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--ce-border-soft); }
+      th { color: var(--ce-muted); font-weight: 600; font-size: 0.8rem; background: rgba(255, 255, 255, 0.04); }
       .two-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; }
       .stack-form { display: flex; flex-direction: column; gap: 10px; }
       .list-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; }
       .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-      .muted { font-size: 0.82rem; color: #64748b; }
-      .err-txt { color: #b91c1c; font-size: 0.85rem; margin: 0; }
-      .scan-result { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 10px; background: #f8fafc; }
+      .muted { font-size: 0.82rem; color: var(--ce-muted); }
+      .err-txt { color: #f87171; font-size: 0.85rem; margin: 0; }
+      .scan-result { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 10px; background: var(--ce-surface-soft); border: 1px solid var(--ce-border); }
       @media (max-width: 960px) { .overview-grid { grid-template-columns: 1fr; } }
     `,
   ],

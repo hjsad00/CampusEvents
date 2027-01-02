@@ -1,16 +1,15 @@
 import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-forbidden',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, RouterLink],
   template: `
     <div class="page-container error-center">
       <div class="ce-card error-card">
-        <mat-icon class="big-icon">gpp_bad</mat-icon>
+        <i class="fa-solid fa-shield-halved big-icon"></i>
         <h1>403 — Accès refusé</h1>
         <p>Vous n'avez pas les rôles Keycloak requis pour accéder à cette section.</p>
         <a mat-flat-button class="ce-btn-gradient" routerLink="/">Retour à l'accueil</a>
@@ -31,12 +30,13 @@ import { RouterLink } from '@angular/router';
         padding: 36px 28px;
       }
       .big-icon {
-        font-size: 56px;
-        width: 56px;
-        height: 56px;
-        color: #c21875;
-        margin: 0 auto 12px;
+        font-size: 52px;
+        color: #f472b6;
+        display: block;
+        margin: 0 auto 14px;
       }
+      .error-card h1 { color: #ffffff; }
+      .error-card p { color: var(--ce-muted); }
     `,
   ],
 })

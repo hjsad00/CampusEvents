@@ -4,7 +4,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { forkJoin, of } from 'rxjs';
@@ -34,7 +33,6 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatIconModule,
     MatDividerModule,
     PageLoaderComponent,
     StatusBadgeComponent,
@@ -128,7 +126,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               type="submit"
               [disabled]="predictionForm.invalid || predicting()"
             >
-              <mat-icon>psychology</mat-icon>
+              <i class="fa-solid fa-brain"></i>
               {{ predicting() ? 'Calcul...' : 'Calculer la prédiction' }}
             </button>
           </form>
@@ -186,11 +184,12 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 
                   <button
                     mat-icon-button
+                    class="ce-fa-icon-btn"
                     color="warn"
                     aria-label="Supprimer prédiction"
                     (click)="deletePrediction(p.id)"
                   >
-                    <mat-icon>delete</mat-icon>
+                    <i class="fa-solid fa-trash"></i>
                   </button>
                 </div>
               }
@@ -261,8 +260,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                   @if (m.status !== 'ACTIVE') {
                     <button mat-button color="primary" (click)="activateModel(m.id)">Activer</button>
                   }
-                  <button mat-icon-button color="warn" (click)="deleteModel(m.id)">
-                    <mat-icon>delete</mat-icon>
+                  <button mat-icon-button class="ce-fa-icon-btn" color="warn" (click)="deleteModel(m.id)">
+                    <i class="fa-solid fa-trash"></i>
                   </button>
                 </div>
               </div>
@@ -291,7 +290,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                 [disabled]="jobForm.invalid || training()"
                 style="height: 54px"
               >
-                <mat-icon>play_arrow</mat-icon>
+                <i class="fa-solid fa-play"></i>
                 {{ training() ? 'Entraînement...' : 'Lancer entraînement' }}
               </button>
             </form>
@@ -314,8 +313,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                 </div>
                 <div class="btn-row">
                   <app-status-badge [status]="j.status" />
-                  <button mat-icon-button color="warn" (click)="deleteJob(j.id)">
-                    <mat-icon>delete</mat-icon>
+                  <button mat-icon-button class="ce-fa-icon-btn" color="warn" (click)="deleteJob(j.id)">
+                    <i class="fa-solid fa-trash"></i>
                   </button>
                 </div>
               </div>
@@ -379,11 +378,11 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       }
       .muted {
         font-size: 0.82rem;
-        color: #64748b;
+        color: var(--ce-muted);
       }
       .err-text {
         font-size: 0.8rem;
-        color: #dc2626;
+        color: #f87171;
         margin-top: 2px;
       }
       .pred-list {
@@ -397,8 +396,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         align-items: center;
         gap: 12px;
         padding: 12px 14px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background: var(--ce-surface-soft);
+        border: 1px solid var(--ce-border);
         border-radius: 12px;
         font-size: 0.85rem;
       }
@@ -409,8 +408,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         gap: 8px;
       }
       .chip-soft {
-        background: #e0e7ff;
-        color: #3730a3;
+        background: rgba(168, 85, 247, 0.22);
+        color: #e9d5ff;
         font-weight: 600;
         padding: 2px 8px;
         border-radius: 999px;
@@ -423,15 +422,17 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         margin-top: 6px;
       }
       .kpi-pill {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid var(--ce-border);
+        color: var(--ce-ink-soft);
         padding: 4px 10px;
         border-radius: 8px;
         font-size: 0.82rem;
       }
       .kpi-pill.accent {
-        border-color: #f97316;
-        background: #fff7ed;
+        border-color: rgba(249, 115, 22, 0.45);
+        background: rgba(249, 115, 22, 0.16);
+        color: #fed7aa;
       }
     `,
   ],

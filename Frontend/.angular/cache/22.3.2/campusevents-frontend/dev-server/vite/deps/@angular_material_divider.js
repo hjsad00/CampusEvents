@@ -1,6 +1,7 @@
-import { Dr as ViewEncapsulation, Gi as setClassMetadata, In as Input, Pl as ɵɵdefineInjector, ba as ɵɵattribute, cn as Component, io as ɵɵdefineComponent, oo as ɵɵdefineNgModule, qn as NgModule, wa as ɵɵclassProp } from "./core-BzVHCJ5n.js";
+import { Jt as Component, Ka as ɵɵdefineNgModule, Nn as NgModule, Sn as Input, Wa as ɵɵdefineComponent, ji as setClassMetadata, oa as ɵɵattribute, pr as ViewEncapsulation, ua as ɵɵclassProp } from "./core-Bl9l7gCb.js";
+import { da as ɵɵdefineInjector } from "./_resource-chunk-BW2c55V2.js";
 import { t as coerceBooleanProperty } from "./coercion-jtlG8Yt7.js";
-import { t as BidiModule } from "./bidi-M5vAj7K-.js";
+import { t as BidiModule } from "./bidi-C8PkJFXe.js";
 import { r as _defineProperty } from "./asyncToGenerator-CE9zIWF7.js";
 // node_modules/@angular/material/fesm2022/divider.mjs
 var _MatDivider;

@@ -81,6 +81,20 @@ export class AuthService {
     await this.keycloak.login({ redirectUri });
   }
 
+  async register(redirectPath?: string): Promise<void> {
+    if (!this.keycloak) {
+      await this.init();
+    }
+    if (!this.keycloak) {
+      return;
+    }
+    const redirectUri = redirectPath
+      ? `${window.location.origin}${redirectPath.startsWith('/') ? '' : '/'}${redirectPath}`
+      : window.location.origin;
+
+    await this.keycloak.register({ redirectUri });
+  }
+
   async logout(): Promise<void> {
     this.isAuthenticated.set(false);
     this.currentUser.set(null);

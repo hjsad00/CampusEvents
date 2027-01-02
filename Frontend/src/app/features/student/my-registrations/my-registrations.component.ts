@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -21,7 +20,6 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
     DatePipe,
     RouterLink,
     MatButtonModule,
-    MatIconModule,
     PageLoaderComponent,
     StatusBadgeComponent,
   ],
@@ -33,7 +31,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
           <p class="page-subtitle">Suivez vos réservations confirmées et votre position en file d'attente</p>
         </div>
         <a mat-flat-button class="ce-btn-gradient" routerLink="/student/tickets">
-          <mat-icon>qr_code_2</mat-icon>
+          <i class="fa-solid fa-qrcode"></i>
           Mes billets QR
         </a>
       </div>
@@ -90,16 +88,17 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       .reg-card h3 {
         margin: 6px 0 0;
         font-size: 1.15rem;
+        color: #ffffff;
       }
       .reg-date {
         margin: 0 0 10px;
-        color: #64748b;
+        color: var(--ce-muted);
         font-size: 0.85rem;
       }
       .waitlist-badge {
         font-size: 0.84rem;
         font-weight: 700;
-        color: #b45309;
+        color: #fbbf24;
       }
       .reg-actions {
         margin-top: auto;

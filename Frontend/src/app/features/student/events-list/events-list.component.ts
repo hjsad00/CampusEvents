@@ -1,14 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { AuthService } from '../../../core/auth/auth.service';
 import { Club } from '../../../core/models/club.model';
 import { Category, EventModel } from '../../../core/models/event.model';
 import { Registration } from '../../../core/models/registration.model';
@@ -25,47 +22,89 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
     FormsModule,
     RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     MatSlideToggleModule,
-    MatIconModule,
     PageLoaderComponent,
     StatusBadgeComponent,
   ],
   template: `
     <div class="page-container">
-      <div class="top-toolbar">
-        <div class="ce-card top-search">
-          <mat-icon>search</mat-icon>
+      <div class="page-header">
+        <div>
+          <h1>Catalogue des événements</h1>
+          <p class="page-subtitle">Explorez les conférences, hackathons, festivals et activités du campus</p>
+        </div>
+      </div>
+
+      <!-- ENHANCED GLASS SEARCH, SORT & VIEW BAR -->
+      <div class="ce-catalog-bar">
+        <div class="ce-search-field">
+          <i class="fa-solid fa-magnifying-glass"></i>
           <input
             type="text"
             [ngModel]="search()"
             (ngModelChange)="search.set($event)"
-            placeholder="Rechercher un événement, un club, un mot-clé..."
+            placeholder="Rechercher un événement, un lieu, un mot-clé..."
+            aria-label="Rechercher un événement"
           />
+          @if (search()) {
+            <button type="button" class="ce-clear-btn" (click)="search.set('')" aria-label="Effacer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
         </div>
 
-        <mat-form-field appearance="outline" class="sort-select" subscriptSizing="dynamic">
-          <mat-label>Trier par</mat-label>
-          <mat-select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)">
-            <mat-option value="date">Date croissante</mat-option>
-            <mat-option value="name">Nom (A-Z)</mat-option>
-            <mat-option value="capacity">Capacité décroissante</mat-option>
-          </mat-select>
-        </mat-form-field>
+        <div class="ce-sort-pill">
+          <i class="fa-solid fa-arrow-down-wide-short"></i>
+          <span class="ce-sort-label">Trier :</span>
+          <select [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)" aria-label="Trier les événements">
+            <option value="date">Date croissante</option>
+            <option value="date-desc">Date décroissante</option>
+            <option value="name">Nom (A-Z)</option>
+            <option value="capacity">Capacité décroissante</option>
+          </select>
+        </div>
 
-        <div class="view-toggle ce-card">
-          <button mat-icon-button [class.active-v]="viewMode() === 'grid'" (click)="viewMode.set('grid')" aria-label="Grille">
-            <mat-icon>grid_view</mat-icon>
+        <div class="ce-view-toggle">
+          <button type="button" [class.active-v]="viewMode() === 'grid'" (click)="viewMode.set('grid')" aria-label="Vue grille">
+            <i class="fa-solid fa-table-cells-large"></i>
           </button>
-          <button mat-icon-button [class.active-v]="viewMode() === 'list'" (click)="viewMode.set('list')" aria-label="Liste">
-            <mat-icon>view_list</mat-icon>
+          <button type="button" [class.active-v]="viewMode() === 'list'" (click)="viewMode.set('list')" aria-label="Vue liste">
+            <i class="fa-solid fa-list"></i>
           </button>
         </div>
       </div>
 
-      <div class="result-line">{{ filteredEvents().length }} événement(s) trouvé(s)</div>
+      <!-- QUICK CATEGORY CHIPS -->
+      <div class="ce-chips-row">
+        <button
+          type="button"
+          class="ce-chip"
+          [class.active]="categoryId() === null"
+          (click)="categoryId.set(null)"
+        >
+          Toutes les catégories
+        </button>
+        @for (cat of categories(); track cat.id) {
+          <button
+            type="button"
+            class="ce-chip"
+            [class.active]="categoryId() === cat.id"
+            (click)="categoryId.set(cat.id ?? null)"
+          >
+            {{ cat.label }}
+          </button>
+        }
+      </div>
+
+      <div class="ce-result-meta">
+        <span><strong>{{ filteredEvents().length }}</strong> événement(s) trouvé(s)</span>
+        @if (activeFilterCount() > 0) {
+          <button type="button" class="ce-reset-btn" (click)="resetFilters()">
+            <i class="fa-solid fa-rotate-left"></i>
+            Réinitialiser ({{ activeFilterCount() }})
+          </button>
+        }
+      </div>
 
       @if (loading()) {
         <app-page-loader label="Chargement du catalogue d'événements..." />
@@ -73,37 +112,54 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
         <div class="catalog-layout">
           <aside class="ce-card filters-sidebar">
             <div class="filter-head">
-              <h3>Filtres</h3>
-              <button mat-button color="primary" (click)="resetFilters()">Réinitialiser</button>
+              <h3><i class="fa-solid fa-sliders"></i> Filtres</h3>
+              @if (activeFilterCount() > 0) {
+                <button type="button" class="sidebar-clear" (click)="resetFilters()">Effacer</button>
+              }
             </div>
 
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Catégorie</mat-label>
-              <mat-select [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
-                <mat-option [value]="null">Toutes les catégories</mat-option>
-                @for (cat of categories(); track cat.id) {
-                  <mat-option [value]="cat.id">{{ cat.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Club organisateur</mat-label>
-              <mat-select [ngModel]="clubId()" (ngModelChange)="clubId.set($event)">
-                <mat-option [value]="null">Tous les clubs</mat-option>
+            <div class="ce-filter-field">
+              <label for="evClubSelect">Club organisateur</label>
+              <select
+                id="evClubSelect"
+                class="ce-glass-select"
+                [ngModel]="clubId()"
+                (ngModelChange)="clubId.set($event)"
+              >
+                <option [ngValue]="null">Tous les clubs</option>
                 @for (club of clubs(); track club.id) {
-                  <mat-option [value]="club.id">{{ club.nom }}</mat-option>
+                  <option [ngValue]="club.id">{{ club.nom }}</option>
                 }
-              </mat-select>
-            </mat-form-field>
+              </select>
+            </div>
 
-            <mat-form-field appearance="outline" class="full-width">
-              <mat-label>À partir du</mat-label>
-              <input matInput type="date" [ngModel]="dateFilter()" (ngModelChange)="dateFilter.set($event)" />
-            </mat-form-field>
+            <div class="ce-filter-field">
+              <label for="evStatusSelect">Statut</label>
+              <select
+                id="evStatusSelect"
+                class="ce-glass-select"
+                [ngModel]="statusFilter()"
+                (ngModelChange)="statusFilter.set($event)"
+              >
+                <option value="">Tous les statuts</option>
+                <option value="OPEN">Ouverts / Publiés</option>
+                <option value="CANCELLED">Annulés</option>
+              </select>
+            </div>
+
+            <div class="ce-filter-field">
+              <label for="evDateFrom">À partir du</label>
+              <input
+                id="evDateFrom"
+                type="date"
+                class="ce-glass-input"
+                [ngModel]="dateFilter()"
+                (ngModelChange)="dateFilter.set($event)"
+              />
+            </div>
 
             <div class="avail-row">
-              <span>Uniquement places restantes</span>
+              <span>Places restantes uniquement</span>
               <mat-slide-toggle [ngModel]="onlyAvailable()" (ngModelChange)="onlyAvailable.set($event)" />
             </div>
           </aside>
@@ -115,15 +171,22 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               <div [class]="viewMode() === 'grid' ? 'cards-grid' : 'list-stack'">
                 @for (ev of filteredEvents(); track ev.id; let i = $index) {
                   <article class="ce-card ev-card" [class.list-row-card]="viewMode() === 'list'">
-                    <div class="ev-banner" [class]="'banner-' + (i % 4)">
-                      <span class="cat-badge">{{ categoryLabel(ev.categoryId) }}</span>
-                      <app-status-badge [status]="ev.statut || 'OUVERT'" />
+                    <div class="ev-banner">
+                      <img [src]="eventCover(ev, i)" [alt]="ev.nom" />
+                      <div class="ev-banner-scrim"></div>
+                      <div class="ev-banner-top">
+                        <span class="cat-badge">{{ categoryLabel(ev.categoryId) }}</span>
+                        <app-status-badge [status]="ev.statut || 'OUVERT'" />
+                      </div>
                     </div>
                     <div class="ev-body">
-                      <div class="ev-date">{{ ev.date }}</div>
+                      <div class="ev-date"><i class="fa-regular fa-calendar"></i> {{ ev.date }}</div>
                       <h3>{{ ev.nom }}</h3>
-                      <div class="ev-meta"><mat-icon>place</mat-icon> {{ ev.lieu }}</div>
-                      <div class="ev-meta"><mat-icon>groups</mat-icon> {{ clubName(ev.clubId) }}</div>
+                      @if (ev.description) {
+                        <p class="ev-desc">{{ ev.description }}</p>
+                      }
+                      <div class="ev-meta"><i class="fa-solid fa-location-dot"></i> {{ ev.lieu }}</div>
+                      <div class="ev-meta"><i class="fa-solid fa-users"></i> {{ clubName(ev.clubId) }}</div>
 
                       <div class="progress-wrap">
                         <div class="progress-track">
@@ -148,47 +211,45 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
   `,
   styles: [
     `
-      .top-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
-      .top-search { flex: 1; min-width: 240px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; color: #64748b; }
-      .top-search input { width: 100%; border: none; outline: none; background: transparent; font-size: 0.96rem; color: #0f172a; }
-      .sort-select { width: 220px; }
-      .view-toggle { display: flex; padding: 2px; border-radius: 12px; }
-      .view-toggle button.active-v { color: #c21875; background: #fce7f3; }
-      .result-line { font-size: 0.88rem; color: #64748b; margin-bottom: 18px; }
-      .catalog-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 24px; align-items: start; }
-      .filters-sidebar { padding: 18px; position: sticky; top: 90px; }
-      .filter-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-      .filter-head h3 { margin: 0; font-size: 1.05rem; }
-      .avail-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.86rem; color: #334155; padding-top: 6px; }
+      .catalog-layout { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 24px; align-items: start; }
+      .filters-sidebar { padding: 20px; position: sticky; top: 98px; }
+      .filter-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+      .filter-head h3 { margin: 0; font-size: 1rem; color: #ffffff; display: inline-flex; align-items: center; gap: 8px; }
+      .filter-head i { color: #c084fc; }
+      .sidebar-clear { background: transparent; border: none; color: #fb923c; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+      .avail-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; color: var(--ce-ink-soft); padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
       .list-stack { display: flex; flex-direction: column; gap: 16px; }
-      .ev-card { overflow: hidden; display: flex; flex-direction: column; }
+      .ev-card { overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s ease, border-color 0.2s ease; }
+      .ev-card:hover { transform: translateY(-3px); border-color: var(--ce-border-glow); }
       .list-row-card { flex-direction: row; }
-      .list-row-card .ev-banner { width: 220px; height: auto; min-height: 150px; flex-shrink: 0; }
-      .ev-banner { height: 110px; padding: 14px; display: flex; justify-content: space-between; align-items: flex-start; }
-      .banner-0 { background: linear-gradient(135deg, #c21875 0%, #f05136 100%); }
-      .banner-1 { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); }
-      .banner-2 { background: linear-gradient(135deg, #0d9488 0%, #2563eb 100%); }
-      .banner-3 { background: linear-gradient(135deg, #ea580c 0%, #db2777 100%); }
-      .cat-badge { background: rgba(255, 255, 255, 0.94); color: #9d174d; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+      .list-row-card .ev-banner { width: 240px; height: auto; min-height: 170px; flex-shrink: 0; }
+      .ev-banner { position: relative; height: 148px; overflow: hidden; background: #0f162a; }
+      .ev-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+      .ev-card:hover .ev-banner img { transform: scale(1.04); }
+      .ev-banner-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 16, 29, 0.45) 0%, rgba(12, 16, 29, 0.15) 50%, rgba(12, 16, 29, 0.85) 100%); }
+      .ev-banner-top { position: relative; z-index: 2; padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .cat-badge { background: rgba(12, 16, 29, 0.8); border: 1px solid rgba(255, 255, 255, 0.22); color: #f8fafc; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; backdrop-filter: blur(8px); }
       .ev-body { padding: 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-      .ev-date { font-size: 0.78rem; font-weight: 700; color: #c21875; text-transform: uppercase; }
-      .ev-body h3 { margin: 2px 0 4px; font-size: 1.12rem; font-weight: 700; }
-      .ev-meta { display: flex; align-items: center; gap: 6px; color: #64748b; font-size: 0.85rem; }
-      .ev-meta mat-icon { font-size: 17px; width: 17px; height: 17px; }
+      .ev-date { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: #f9a8d4; text-transform: uppercase; letter-spacing: 0.04em; }
+      .ev-body h3 { margin: 2px 0; font-size: 1.12rem; font-weight: 700; color: #ffffff; }
+      .ev-desc { margin: 0 0 4px; font-size: 0.84rem; color: #94a3b8; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .ev-meta { display: flex; align-items: center; gap: 6px; color: var(--ce-muted); font-size: 0.85rem; }
+      .ev-meta i { width: 17px; text-align: center; color: #c084fc; }
       .progress-wrap { margin-top: auto; padding-top: 12px; }
-      .progress-track { height: 6px; border-radius: 999px; background: #f1f5f9; overflow: hidden; margin-bottom: 10px; }
+      .progress-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); overflow: hidden; margin-bottom: 10px; }
       .progress-fill { height: 100%; border-radius: 999px; background: var(--ce-gradient); }
-      .ev-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; color: #475569; font-weight: 600; }
+      .ev-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem; color: var(--ce-ink-soft); font-weight: 600; }
       @media (max-width: 920px) {
         .catalog-layout { grid-template-columns: 1fr; }
         .filters-sidebar { position: static; }
         .list-row-card { flex-direction: column; }
-        .list-row-card .ev-banner { width: 100%; min-height: 100px; }
+        .list-row-card .ev-banner { width: 100%; min-height: 120px; }
       }
     `,
   ],
 })
 export class EventsListComponent implements OnInit {
+  readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly eventService = inject(EventService);
   private readonly clubService = inject(ClubService);
@@ -203,15 +264,28 @@ export class EventsListComponent implements OnInit {
   readonly search = signal('');
   readonly categoryId = signal<number | null>(null);
   readonly clubId = signal<number | null>(null);
+  readonly statusFilter = signal('');
   readonly dateFilter = signal('');
   readonly onlyAvailable = signal(false);
-  readonly sortBy = signal<'date' | 'name' | 'capacity'>('date');
+  readonly sortBy = signal<'date' | 'date-desc' | 'name' | 'capacity'>('date');
   readonly viewMode = signal<'grid' | 'list'>('grid');
+
+  readonly activeFilterCount = computed(() => {
+    let n = 0;
+    if (this.search().trim()) n++;
+    if (this.categoryId() !== null) n++;
+    if (this.clubId() !== null) n++;
+    if (this.statusFilter()) n++;
+    if (this.dateFilter()) n++;
+    if (this.onlyAvailable()) n++;
+    return n;
+  });
 
   readonly filteredEvents = computed(() => {
     const q = this.search().trim().toLowerCase();
     const cat = this.categoryId();
     const club = this.clubId();
+    const st = this.statusFilter();
     const minDate = this.dateFilter();
     const avail = this.onlyAvailable();
     const sort = this.sortBy();
@@ -224,17 +298,21 @@ export class EventsListComponent implements OnInit {
         ev.lieu?.toLowerCase().includes(q);
       const matchCat = cat === null || ev.categoryId === cat;
       const matchClub = club === null || ev.clubId === club;
+      const matchStatus =
+        !st ||
+        (st === 'CANCELLED' ? ev.statut === 'CANCELLED' : ev.statut !== 'CANCELLED');
       const matchDate = !minDate || (ev.date ?? '') >= minDate;
       const matchAvail =
         !avail ||
-        ev.statut !== 'CANCELLED' &&
-          (!ev.maxParticipants || this.confirmedCount(ev.id) < ev.maxParticipants);
-      return matchText && matchCat && matchClub && matchDate && matchAvail;
+        (ev.statut !== 'CANCELLED' &&
+          (!ev.maxParticipants || this.confirmedCount(ev.id) < ev.maxParticipants));
+      return matchText && matchCat && matchClub && matchStatus && matchDate && matchAvail;
     });
 
     return [...list].sort((a, b) => {
       if (sort === 'name') return (a.nom ?? '').localeCompare(b.nom ?? '');
       if (sort === 'capacity') return (b.maxParticipants ?? 0) - (a.maxParticipants ?? 0);
+      if (sort === 'date-desc') return (b.date ?? '').localeCompare(a.date ?? '');
       return (a.date ?? '').localeCompare(b.date ?? '');
     });
   });
@@ -243,6 +321,14 @@ export class EventsListComponent implements OnInit {
     const qParam = this.route.snapshot.queryParamMap.get('q');
     if (qParam) {
       this.search.set(qParam);
+    }
+    if (!this.auth.isAuthenticated()) {
+      this.events.set([]);
+      this.categories.set([]);
+      this.clubs.set([]);
+      this.registrations.set([]);
+      this.loading.set(false);
+      return;
     }
     forkJoin({
       events: this.eventService.getAllEvents(),
@@ -265,6 +351,7 @@ export class EventsListComponent implements OnInit {
     this.search.set('');
     this.categoryId.set(null);
     this.clubId.set(null);
+    this.statusFilter.set('');
     this.dateFilter.set('');
     this.onlyAvailable.set(false);
   }
@@ -278,6 +365,29 @@ export class EventsListComponent implements OnInit {
     const max = ev.maxParticipants;
     if (!max || max <= 0) return 25;
     return Math.min(100, Math.round((this.confirmedCount(ev.id) / max) * 100));
+  }
+
+  eventCover(ev: EventModel, index: number): string {
+    const text = `${ev.nom ?? ''} ${this.categoryLabel(ev.categoryId)}`.toLowerCase();
+    if (text.includes('hack') || text.includes('tech') || text.includes('ia')) {
+      return 'images/vibe-hackathon.jpg';
+    }
+    if (text.includes('forum') || text.includes('club') || text.includes('atelier')) {
+      return 'images/vibe-clubs.jpg';
+    }
+    if (text.includes('sport') || text.includes('tournoi')) {
+      return 'images/vibe-sports.jpg';
+    }
+    if (text.includes('gala') || text.includes('concert') || text.includes('festival')) {
+      return 'images/vibe-festival.jpg';
+    }
+    const covers = [
+      'images/vibe-hackathon.jpg',
+      'images/vibe-clubs.jpg',
+      'images/vibe-festival.jpg',
+      'images/vibe-sports.jpg',
+    ];
+    return covers[index % covers.length];
   }
 
   categoryLabel(id?: number | null): string {
