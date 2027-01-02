@@ -27,7 +27,8 @@ public class SecurityConfig {
                                 "/events/v3/api-docs",
                                 "/clubs/v3/api-docs",
                                 "/venues/v3/api-docs",
-                                "/feedbacks/v3/api-docs"
+                                "/feedbacks/v3/api-docs",
+                                "/ml/v3/api-docs"
                         ).permitAll()
                         .anyExchange().authenticated()
                 )

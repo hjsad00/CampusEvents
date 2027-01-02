@@ -66,6 +66,7 @@ import { AuthService } from '../../core/auth/auth.service';
           </a>
 
           @if (auth.isClubManager()) {
+<<<<<<< HEAD
             <a routerLink="/club" routerLinkActive="active-link">
               <i class="fa-solid fa-people-group"></i>
               <span>Club</span>
@@ -81,6 +82,14 @@ import { AuthService } from '../../core/auth/auth.service';
               <i class="fa-solid fa-brain"></i>
               <span>IA</span>
             </a>
+=======
+            <a routerLink="/club" routerLinkActive="active-link">Espace Club</a>
+            <a routerLink="/ml" routerLinkActive="active-link">IA / ML</a>
+          }
+
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" routerLinkActive="active-link">Admin</a>
+>>>>>>> 61fc32fafb076e5b9deab5f405af9d19100dfa5d
           }
         </nav>
 
@@ -225,6 +234,7 @@ import { AuthService } from '../../core/auth/auth.service';
             <i class="fa-regular fa-envelope"></i> Contact
           </a>
           @if (auth.isClubManager()) {
+<<<<<<< HEAD
             <a routerLink="/club" (click)="mobileOpen.set(false)">
               <i class="fa-solid fa-people-group"></i> Espace Club
             </a>
@@ -244,6 +254,13 @@ import { AuthService } from '../../core/auth/auth.service';
             <button type="button" class="drawer-auth-btn" (click)="mobileOpen.set(false); auth.register()">
               <i class="fa-solid fa-user-plus"></i> Rejoindre
             </button>
+=======
+            <a routerLink="/club" (click)="mobileOpen.set(false)">Espace Club</a>
+            <a routerLink="/ml" (click)="mobileOpen.set(false)">IA / ML</a>
+          }
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" (click)="mobileOpen.set(false)">Admin</a>
+>>>>>>> 61fc32fafb076e5b9deab5f405af9d19100dfa5d
           }
         </div>
       }

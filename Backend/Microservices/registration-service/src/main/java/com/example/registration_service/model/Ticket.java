@@ -1,6 +1,7 @@
 package com.example.registration_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 @Entity
@@ -11,6 +12,7 @@ public class Ticket {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull(message = "L'identifiant de l'inscription est obligatoire")
     private Long registrationId;
     private String code;
     private String qrPayload;

@@ -6,10 +6,14 @@ com\example\registration_service\config\RabbitMQConfig.class
 com\example\registration_service\controller\TicketController.class
 com\example\registration_service\HelloController.class
 com\example\registration_service\repository\TicketRepository.class
+com\example\registration_service\config\FeignAuthConfig.class
+com\example\registration_service\client\EventClient.class
 com\example\registration_service\config\OpenApiConfig.class
 com\example\registration_service\controller\RegistrationController.class
 com\example\registration_service\model\Registration.class
 com\example\registration_service\RegistrationServiceApplication.class
+com\example\registration_service\config\GlobalExceptionHandler.class
 com\example\registration_service\config\RegistrationNotificationProperties.class
 com\example\registration_service\config\SecurityConfig.class
+com\example\registration_service\dto\EventDTO.class
 com\example\registration_service\model\Ticket.class

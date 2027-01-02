@@ -126,7 +126,7 @@ export const routes: Routes = [
   },
   {
     path: 'ml',
-    canActivate: [roleGuard(['admin'])],
+    canActivate: [roleGuard(['club_manager', 'manager', 'admin'])],
     loadComponent: () =>
       import('./features/ml/ml-dashboard/ml-dashboard.component').then(
         (m) => m.MlDashboardComponent
