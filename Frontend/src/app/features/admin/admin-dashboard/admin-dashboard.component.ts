@@ -1,6 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatMenuModule } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
@@ -16,24 +25,27 @@ import { RegistrationService } from '../../../core/services/registration.service
 import { VenueService } from '../../../core/services/venue.service';
 import { PageLoaderComponent } from '../../../shared/components/page-loader.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
+import { MlDashboardComponent } from '../../ml/ml-dashboard/ml-dashboard.component';
 
-type AdminSection = 'overview' | 'clubs' | 'events' | 'venues' | 'categories';
+type AdminSection = 'overview' | 'events' | 'clubs' | 'venues' | 'categories' | 'ml';
+type AdminModalKind = 'venue' | 'building' | 'category' | null;
 
-interface CategorySlice {
+interface ChartPoint {
+  x: number;
+  yReg: number;
+  yCap: number;
   label: string;
-  count: number;
-  pct: number;
-  color: string;
+  regCount: number;
+  capCount: number;
 }
 
-interface BarStat {
-  label: string;
-  count: number;
-  heightPct: number;
-  alt: boolean;
+function notBlankValidator(control: AbstractControl): ValidationErrors | null {
+  const val = String(control.value ?? '');
+  if (val.length > 0 && val.trim().length === 0) {
+    return { blank: true };
+  }
+  return null;
 }
-
-const CHART_COLORS = ['#c21875', '#f59e0b', '#2563eb', '#7c3aed', '#0d9488', '#64748b'];
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -43,60 +55,23 @@ const CHART_COLORS = ['#c21875', '#f59e0b', '#2563eb', '#7c3aed', '#0d9488', '#6
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
+    MatMenuModule,
+    MatDividerModule,
     PageLoaderComponent,
     StatusBadgeComponent,
+    MlDashboardComponent,
   ],
   template: `
-    <div class="dashboard-shell">
-      <!-- LOGICAL GROUPED ADMIN SIDEBAR -->
-      <aside class="dashboard-sidebar">
-        <div class="side-group-label">Pilotage</div>
-        <button class="sidebar-item" [class.active]="section() === 'overview'" (click)="switchSection('overview')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-table-cells-large"></i> Vue d'ensemble</span>
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'clubs'" (click)="switchSection('clubs')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-shield-halved"></i> Clubs &amp; Validations</span>
-          @if (pendingValidationsCount() > 0) {
-            <span class="sidebar-count">{{ pendingValidationsCount() }}</span>
-          }
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'events'" (click)="switchSection('events')">
-          <span class="sidebar-item-left"><i class="fa-regular fa-calendar"></i> Événements</span>
-          <span class="side-num">{{ events().length }}</span>
-        </button>
+    <div class="adm-shell">
+      <!-- DEDICATED ADMIN TOPBAR (NO AJOUTER SALLE) -->
+      <header class="adm-topbar">
+        <div class="adm-top-left">
+          <a routerLink="/admin" (click)="switchSection('overview')" class="adm-brand" title="Contrôle Admin">
+            <img src="images/campus-logo.png" alt="Logo CampusEvents" />
+            <span class="ce-gradient-text">CAMPUS EVENTS</span>
+          </a>
 
-        <div class="side-group-label" style="margin-top: 10px">Infrastructures</div>
-        <button class="sidebar-item" [class.active]="section() === 'venues'" (click)="switchSection('venues')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-building"></i> Salles &amp; Bâtiments</span>
-          <span class="side-num">{{ venues().length }}</span>
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'categories'" (click)="switchSection('categories')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-tags"></i> Catégories</span>
-          <span class="side-num">{{ categories().length }}</span>
-        </button>
-
-        <div class="side-group-label" style="margin-top: 10px">Intelligence</div>
-        <a class="sidebar-item" routerLink="/ml">
-          <span class="sidebar-item-left"><i class="fa-solid fa-brain"></i> Prédictions IA</span>
-          <i class="fa-solid fa-arrow-up-right-from-square side-ext"></i>
-        </a>
-
-        <div class="sidebar-footer">
-          <button class="sidebar-item" (click)="loadAll()" [disabled]="loading()">
-            <span class="sidebar-item-left"><i class="fa-solid fa-rotate"></i> Actualiser</span>
-          </button>
-        </div>
-      </aside>
-
-      <!-- MAIN ADMIN WORKSPACE -->
-      <main class="admin-content">
-        <header class="ce-card admin-topbar">
-          <div>
-            <div class="crumb">Administration › {{ sectionLabel() }}</div>
-            <h1>{{ sectionLabel() }}</h1>
-          </div>
-
-          <div class="ce-search-field admin-search">
+          <div class="adm-search">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input
               type="text"
@@ -110,214 +85,295 @@ const CHART_COLORS = ['#c21875', '#f59e0b', '#2563eb', '#7c3aed', '#0d9488', '#6
               </button>
             }
           </div>
-        </header>
+        </div>
 
-        @if (loading()) {
-          <app-page-loader label="Chargement du tableau de bord administrateur..." />
-        } @else {
-          <!-- ================= 1. OVERVIEW ================= -->
-          @if (section() === 'overview') {
-            <div class="stats-grid">
-              <button type="button" class="stat-card kpi-click" (click)="switchSection('clubs')">
-                <div class="stat-label">Clubs Actifs</div>
-                <div class="stat-value">{{ activeClubsCount() }}</div>
-                <div class="stat-trend">{{ clubs().length }} clubs enregistrés →</div>
+        <div class="adm-top-right">
+          <button
+            type="button"
+            class="adm-icon-btn"
+            title="Demandes en attente"
+            (click)="switchSection('clubs'); clubTab.set('validations')"
+          >
+            <i class="fa-regular fa-bell"></i>
+            @if (pendingValidationsCount() > 0) {
+              <span class="notif-dot">{{ pendingValidationsCount() }}</span>
+            }
+          </button>
+
+          <button type="button" class="adm-profile-btn" [matMenuTriggerFor]="admMenu">
+            <span class="adm-avatar">
+              {{ initials() }}
+              <span class="online-dot"></span>
+            </span>
+            <span class="adm-name">{{ auth.displayName() }}</span>
+            <i class="fa-solid fa-chevron-down caret"></i>
+          </button>
+
+          <mat-menu #admMenu="matMenu" xPosition="before">
+            <a mat-menu-item routerLink="/profile">
+              <i class="fa-solid fa-id-badge menu-ic"></i>
+              <span>Mon profil</span>
+            </a>
+            <button mat-menu-item (click)="loadAll()">
+              <i class="fa-solid fa-rotate menu-ic"></i>
+              <span>Actualiser les données</span>
+            </button>
+            <mat-divider />
+            <button mat-menu-item (click)="auth.logout()">
+              <i class="fa-solid fa-right-from-bracket menu-ic"></i>
+              <span>Se déconnecter</span>
+            </button>
+          </mat-menu>
+        </div>
+      </header>
+
+      <div class="adm-body">
+        <!-- LEFT GLASS SIDEBAR -->
+        <aside class="adm-sidebar">
+          <nav class="adm-nav" aria-label="Navigation Administrateur">
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'overview'" (click)="switchSection('overview')">
+              <i class="fa-solid fa-table-cells-large"></i>
+              <span>Overview</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'events'" (click)="switchSection('events')">
+              <i class="fa-regular fa-calendar"></i>
+              <span>Événements</span>
+              <span class="nav-cnt">{{ events().length }}</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'clubs'" (click)="switchSection('clubs')">
+              <i class="fa-solid fa-users"></i>
+              <span>Clubs</span>
+              @if (pendingValidationsCount() > 0) {
+                <span class="nav-badge-warn">{{ pendingValidationsCount() }}</span>
+              }
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'venues'" (click)="switchSection('venues')">
+              <i class="fa-solid fa-building"></i>
+              <span>Salles</span>
+              <span class="nav-cnt">{{ venues().length }}</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'categories'" (click)="switchSection('categories')">
+              <i class="fa-solid fa-tags"></i>
+              <span>Catégories</span>
+              <span class="nav-cnt">{{ categories().length }}</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'ml'" (click)="switchSection('ml')">
+              <i class="fa-solid fa-brain"></i>
+              <span>IA / Analytics</span>
+            </button>
+          </nav>
+
+          <div class="adm-side-bottom">
+            <div class="quota-card">
+              <div class="quota-head">
+                <span>Salles actives</span>
+                <strong>{{ activeVenuesPct() }}%</strong>
+              </div>
+              <div class="quota-track">
+                <div class="quota-fill" [style.width.%]="activeVenuesPct()"></div>
+              </div>
+            </div>
+
+            <button type="button" class="adm-logout-btn" (click)="auth.logout()">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Se déconnecter</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="adm-main">
+          <div class="adm-page-head">
+            <div>
+              <h1>{{ sectionLabel() }}</h1>
+              <p>{{ sectionSubtitle() }}</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="adm-glass-btn" (click)="exportCsv()">
+                <i class="fa-solid fa-file-export"></i>
+                Exporter CSV ({{ exportScopeLabel() }})
               </button>
-
-              <button type="button" class="stat-card kpi-click" (click)="switchSection('events')">
-                <div class="stat-label">Événements</div>
-                <div class="stat-value">{{ events().length }}</div>
-                <div class="stat-trend">{{ publishedEventsCount() }} ouverts / publiés →</div>
+              <button type="button" class="adm-glass-btn" (click)="loadAll()" [disabled]="loading()">
+                <i class="fa-solid fa-rotate"></i>
+                Actualiser
               </button>
+            </div>
+          </div>
 
-              <div class="stat-card">
-                <div class="stat-label">Inscriptions</div>
-                <div class="stat-value">{{ registrations().length }}</div>
-                <div class="stat-trend">{{ confirmedRegistrations() }} confirmées</div>
+          @if (loading() && section() !== 'ml') {
+            <app-page-loader label="Chargement du centre de contrôle..." />
+          } @else {
+            <!-- ================= 1. OVERVIEW ================= -->
+            @if (section() === 'overview') {
+              <div class="adm-kpi-row">
+                <button type="button" class="adm-kpi" (click)="switchSection('events')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Total Événements</span>
+                      <strong class="kpi-val">{{ events().length }}</strong>
+                    </div>
+                    <span class="kpi-ic purple"><i class="fa-regular fa-calendar"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-up">{{ publishedEventsCount() }} ouverts / publiés</span>
+                    <svg class="spark" viewBox="0 0 60 20" aria-hidden="true">
+                      <path d="M2,16 Q16,14 28,9 T58,3" fill="none" stroke="#c084fc" stroke-width="2" />
+                    </svg>
+                  </div>
+                </button>
+
+                <button type="button" class="adm-kpi" (click)="switchSection('clubs')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Clubs Actifs</span>
+                      <strong class="kpi-val">{{ activeClubsCount() }}</strong>
+                    </div>
+                    <span class="kpi-ic pink"><i class="fa-solid fa-users"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-up">{{ clubs().length }} au total</span>
+                  </div>
+                </button>
+
+                <button type="button" class="adm-kpi" (click)="switchSection('venues')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Salles &amp; Réservations</span>
+                      <strong class="kpi-val">{{ venues().length }}</strong>
+                    </div>
+                    <span class="kpi-ic orange"><i class="fa-solid fa-building"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-soft">{{ bookings().length }} réservation(s)</span>
+                  </div>
+                </button>
+
+                <button type="button" class="adm-kpi" (click)="switchSection('clubs'); clubTab.set('validations')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">En attente d'approbation</span>
+                      <strong class="kpi-val">{{ pendingValidationsCount() }}</strong>
+                    </div>
+                    <span class="kpi-ic amber"><i class="fa-solid fa-circle-exclamation"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span [class]="pendingValidationsCount() > 0 ? 'trend-warn' : 'trend-up'">
+                      {{ pendingValidationsCount() > 0 ? 'Action requise' : 'Tout est validé' }}
+                    </span>
+                  </div>
+                </button>
               </div>
 
-              <button type="button" class="stat-card kpi-click" (click)="switchSection('clubs'); clubTab.set('validations')">
-                <div class="stat-label">Validations en attente</div>
-                <div class="stat-value" [style.color]="pendingValidationsCount() > 0 ? '#fb923c' : '#4ade80'">
-                  {{ pendingValidationsCount() }}
-                </div>
-                <div class="stat-trend" [style.color]="pendingValidationsCount() > 0 ? '#fb923c' : '#4ade80'">
-                  {{ pendingValidationsCount() > 0 ? 'Action requise →' : 'Tout est à jour' }}
-                </div>
-              </button>
-            </div>
-
-            <div class="row-charts">
-              <section class="ce-card panel">
-                <h3>Répartition par catégorie</h3>
-                <div class="donut-layout">
-                  <div class="donut-ring" [style.background]="donutBackground()">
-                    <div class="donut-hole">
-                      <strong>{{ events().length }}</strong>
-                      <span>Événements</span>
-                    </div>
+              <div class="adm-mid-grid">
+                <section class="adm-panel">
+                  <div class="panel-head">
+                    <h3>Fréquentation &amp; Capacité des Événements</h3>
+                    <span class="panel-sub">{{ confirmedRegistrations() }} inscription(s) confirmée(s)</span>
                   </div>
-                  <div class="donut-legend">
-                    @for (slice of categorySlices(); track slice.label) {
-                      <div class="legend-row">
-                        <span class="leg-left">
-                          <span class="dot" [style.background]="slice.color"></span>
-                          {{ slice.label }}
-                        </span>
-                        <strong>{{ slice.pct }}%</strong>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </section>
 
-              <section class="ce-card panel">
-                <h3>Top inscriptions par événement</h3>
-                @if (barStats().length === 0) {
-                  <p class="muted">Aucune donnée d'inscription disponible.</p>
-                } @else {
-                  <div class="bar-chart">
-                    @for (b of barStats(); track b.label) {
-                      <div class="bar-col">
-                        <span class="bar-val">{{ b.count }}</span>
-                        <div class="bar-fill" [class.alt]="b.alt" [style.height.%]="b.heightPct"></div>
-                        <span class="bar-lbl" [title]="b.label">{{ b.label }}</span>
-                      </div>
-                    }
-                  </div>
-                }
-              </section>
-            </div>
+                  @if (chartData().points.length === 0) {
+                    <p class="muted">Ajoutez des événements pour afficher la courbe d'activité.</p>
+                  } @else {
+                    <svg class="wave-svg" viewBox="0 0 680 188" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="admPurpleFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#a855f7" stop-opacity="0.45" />
+                          <stop offset="100%" stop-color="#a855f7" stop-opacity="0.02" />
+                        </linearGradient>
+                        <linearGradient id="admOrangeFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#f97316" stop-opacity="0.42" />
+                          <stop offset="100%" stop-color="#f97316" stop-opacity="0.02" />
+                        </linearGradient>
+                      </defs>
 
-            <div class="row-charts">
-              <section class="ce-card panel">
-                <div class="panel-head">
-                  <h3>File de validation en attente</h3>
-                  <button type="button" class="link-btn" (click)="switchSection('clubs')">Voir tout →</button>
-                </div>
-                @if (pendingValidations().length === 0) {
-                  <p class="muted">Aucune demande en attente de validation.</p>
-                } @else {
-                  @for (vr of pendingValidations().slice(0, 4); track vr.id) {
-                    <div class="val-row">
-                      <div>
-                        <strong>{{ clubName(vr.clubId) }}</strong>
-                        <div class="muted">{{ vr.submittedBy }} • {{ clubCategory(vr.clubId) }}</div>
-                      </div>
-                      <div class="btn-row">
-                        <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="approveValidation(vr)">
-                          Approuver
-                        </button>
-                        <button mat-stroked-button class="btn-sm" (click)="rejectValidation(vr)">
-                          Rejeter
-                        </button>
-                      </div>
-                    </div>
-                  }
-                }
-              </section>
+                      <line x1="28" y1="30" x2="652" y2="30" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                      <line x1="28" y1="74" x2="652" y2="74" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                      <line x1="28" y1="118" x2="652" y2="118" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                      <line x1="28" y1="158" x2="652" y2="158" stroke="rgba(255,255,255,0.12)" />
 
-              <section class="ce-card panel">
-                <div class="panel-head">
-                  <h3>Occupation des salles</h3>
-                  <button type="button" class="link-btn" (click)="switchSection('venues')">Gérer →</button>
-                </div>
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Salle</th>
-                        <th>Événement</th>
-                        <th>Taux</th>
-                        <th>Statut</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (row of venueRows().slice(0, 5); track row.id) {
-                        <tr>
-                          <td><strong>{{ row.name }}</strong></td>
-                          <td class="muted">{{ row.eventLabel }}</td>
-                          <td>{{ row.occupancy }}</td>
-                          <td><app-status-badge [status]="row.status" /></td>
-                        </tr>
+                      <path [attr.d]="chartData().capArea" fill="url(#admOrangeFill)" />
+                      <path [attr.d]="chartData().capLine" fill="none" stroke="#fb923c" stroke-width="2.5" />
+
+                      <path [attr.d]="chartData().regArea" fill="url(#admPurpleFill)" />
+                      <path [attr.d]="chartData().regLine" fill="none" stroke="#c084fc" stroke-width="2.5" />
+
+                      @for (pt of chartData().points; track pt.x) {
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.yCap" r="4" fill="#ffffff" stroke="#fb923c" stroke-width="2">
+                          <title>{{ pt.label }} — Capacité : {{ pt.capCount }}</title>
+                        </circle>
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.yReg" r="4.5" fill="#ffffff" stroke="#a855f7" stroke-width="2">
+                          <title>{{ pt.label }} — Inscrits : {{ pt.regCount }}</title>
+                        </circle>
+                        <text [attr.x]="pt.x" y="177" text-anchor="middle" fill="#94a3b8" font-size="10">
+                          {{ pt.label }}
+                        </text>
                       }
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-          }
+                    </svg>
 
-          <!-- ================= 2. CLUBS & VALIDATIONS ================= -->
-          @if (section() === 'clubs') {
-            <div class="ce-chips-row">
-              <button type="button" class="ce-chip" [class.active]="clubTab() === 'validations'" (click)="clubTab.set('validations')">
-                Demandes ({{ validations().length }})
-              </button>
-              <button type="button" class="ce-chip" [class.active]="clubTab() === 'all'" (click)="clubTab.set('all')">
-                Tous les clubs ({{ clubs().length }})
-              </button>
-
-              @if (clubTab() === 'all') {
-                <span class="chip-sep">|</span>
-                <button type="button" class="ce-chip" [class.active]="clubStatusFilter() === ''" (click)="clubStatusFilter.set('')">Tous statuts</button>
-                <button type="button" class="ce-chip" [class.active]="clubStatusFilter() === 'ACTIVE'" (click)="clubStatusFilter.set('ACTIVE')">Actifs</button>
-                <button type="button" class="ce-chip" [class.active]="clubStatusFilter() === 'PENDING'" (click)="clubStatusFilter.set('PENDING')">En attente</button>
-                <button type="button" class="ce-chip" [class.active]="clubStatusFilter() === 'SUSPENDED'" (click)="clubStatusFilter.set('SUSPENDED')">Suspendus</button>
-              }
-            </div>
-
-            @if (clubTab() === 'validations') {
-              <section class="ce-card panel">
-                <h3>Demandes de validation des clubs</h3>
-                @if (orderedValidations().length === 0) {
-                  <p class="muted">Aucune demande trouvée.</p>
-                } @else {
-                  @for (vr of orderedValidations(); track vr.id) {
-                    <div class="val-row">
-                      <div>
-                        <strong>{{ clubName(vr.clubId) }}</strong>
-                        <span class="tag-mini">{{ clubCategory(vr.clubId) }}</span>
-                        <div class="muted">Soumis par {{ vr.submittedBy }} • {{ vr.comment || 'En attente de décision' }}</div>
-                      </div>
-                      <div class="btn-row">
-                        <app-status-badge [status]="vr.decision || 'PENDING'" />
-                        @if (vr.decision === 'PENDING' && vr.id) {
-                          <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="approveValidation(vr)">Approuver</button>
-                          <button mat-stroked-button class="btn-sm" (click)="rejectValidation(vr)">Rejeter</button>
-                        }
-                      </div>
+                    <div class="chart-legend">
+                      <span><i class="dot-p"></i> Inscrits</span>
+                      <span><i class="dot-o"></i> Capacité</span>
                     </div>
                   }
-                }
-              </section>
-            } @else {
-              <section class="ce-card panel">
-                <h3>Annuaire administratif des clubs ({{ filteredClubs().length }})</h3>
+                </section>
+
+                <aside class="adm-panel spotlight-panel">
+                  <div class="spot-kicker"><i class="fa-solid fa-bolt"></i> Prochain Grand Événement</div>
+                  @if (nextEvent(); as ne) {
+                    <h3>{{ ne.nom }}</h3>
+                    <div class="spot-meta"><i class="fa-regular fa-calendar"></i> {{ ne.date }}</div>
+                    <div class="spot-meta"><i class="fa-solid fa-location-dot"></i> {{ ne.lieu }}</div>
+                    <div class="spot-stat">
+                      <strong>{{ confirmedEventCount(ne.id) }}</strong>
+                      <span>/ {{ ne.maxParticipants ?? '∞' }} inscrits</span>
+                    </div>
+                    <a mat-flat-button class="ce-btn-gradient full-width" [routerLink]="['/events', ne.id]">
+                      Ouvrir la fiche
+                    </a>
+                  } @else {
+                    <p class="muted">Aucun événement planifié pour le moment.</p>
+                  }
+
+                  @if (pendingValidationsCount() > 0) {
+                    <button type="button" class="pending-alert" (click)="switchSection('clubs'); clubTab.set('validations')">
+                      <i class="fa-solid fa-shield-halved"></i>
+                      <span>{{ pendingValidationsCount() }} club(s) à approuver →</span>
+                    </button>
+                  }
+                </aside>
+              </div>
+
+              <section class="adm-panel">
+                <div class="panel-head">
+                  <h3>Prochains Événements du Campus</h3>
+                  <button type="button" class="link-btn" (click)="switchSection('events')">Tout gérer →</button>
+                </div>
                 <div class="table-wrap">
                   <table>
                     <thead>
                       <tr>
-                        <th>Club</th>
-                        <th>Catégorie</th>
-                        <th>Responsable</th>
+                        <th>Événement</th>
+                        <th>Organisateur</th>
+                        <th>Date</th>
+                        <th>Salle / Lieu</th>
+                        <th>Participants</th>
                         <th>Statut</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (c of filteredClubs(); track c.id) {
+                      @for (ev of filteredEvents().slice(0, 6); track ev.id) {
                         <tr>
-                          <td><strong>{{ c.nom }}</strong></td>
-                          <td><span class="tag-mini">{{ c.category }}</span></td>
-                          <td class="muted">{{ c.responsable }}</td>
-                          <td><app-status-badge [status]="c.status || 'ACTIVE'" /></td>
+                          <td><strong>{{ ev.nom }}</strong></td>
+                          <td class="muted">{{ clubName(ev.clubId) }}</td>
+                          <td>{{ ev.date }}</td>
+                          <td class="muted">{{ ev.lieu }}</td>
+                          <td>{{ confirmedEventCount(ev.id) }} / {{ ev.maxParticipants ?? '∞' }}</td>
+                          <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
                           <td class="btn-row">
-                            @if (c.status !== 'ACTIVE' && c.id) {
-                              <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="validateClub(c.id)">Activer</button>
-                            }
-                            @if (c.status !== 'SUSPENDED' && c.id) {
-                              <button mat-stroked-button color="warn" class="btn-sm" (click)="suspendClub(c.id)">Suspendre</button>
+                            <a class="icon-act" [routerLink]="['/events', ev.id]" title="Voir"><i class="fa-regular fa-eye"></i></a>
+                            @if (ev.statut !== 'CANCELLED' && ev.id) {
+                              <button type="button" class="icon-act danger" (click)="cancelEvent(ev.id)" title="Annuler"><i class="fa-solid fa-ban"></i></button>
                             }
                           </td>
                         </tr>
@@ -327,332 +383,622 @@ const CHART_COLORS = ['#c21875', '#f59e0b', '#2563eb', '#7c3aed', '#0d9488', '#6
                 </div>
               </section>
             }
-          }
 
-          <!-- ================= 3. EVENTS MANAGEMENT ================= -->
-          @if (section() === 'events') {
-            <div class="ce-chips-row">
-              <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === ''" (click)="eventStatusFilter.set('')">
-                Tous ({{ events().length }})
-              </button>
-              <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === 'OPEN'" (click)="eventStatusFilter.set('OPEN')">
-                Ouverts / Publiés
-              </button>
-              <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === 'CANCELLED'" (click)="eventStatusFilter.set('CANCELLED')">
-                Annulés
-              </button>
-            </div>
+            <!-- ================= 2. EVENTS ================= -->
+            @if (section() === 'events') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Total</span><strong>{{ events().length }}</strong></div>
+                <div class="adm-mini-stat"><span>Ouverts / Publiés</span><strong>{{ publishedEventsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Annulés</span><strong>{{ cancelledEventsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Inscrits confirmés</span><strong>{{ confirmedRegistrations() }}</strong></div>
+              </div>
 
-            <section class="ce-card panel">
-              <h3>Supervision des événements ({{ filteredEvents().length }})</h3>
-              @if (filteredEvents().length === 0) {
-                <p class="muted">Aucun événement correspondant.</p>
-              } @else {
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Événement</th>
-                        <th>Date</th>
-                        <th>Lieu &amp; Club</th>
-                        <th>Inscrits</th>
-                        <th>Statut</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (ev of filteredEvents(); track ev.id) {
-                        <tr>
-                          <td>
-                            <strong>{{ ev.nom }}</strong>
-                            <div class="muted">{{ categoryLabel(ev.categoryId) }}</div>
-                          </td>
-                          <td>{{ ev.date }}</td>
-                          <td>
-                            <div>{{ ev.lieu }}</div>
-                            <div class="muted">{{ clubName(ev.clubId) }}</div>
-                          </td>
-                          <td>{{ confirmedEventCount(ev.id) }} / {{ ev.maxParticipants ?? '∞' }}</td>
-                          <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
-                          <td class="btn-row">
-                            <a mat-stroked-button class="btn-sm" [routerLink]="['/events', ev.id]">Voir</a>
-                            @if (ev.statut !== 'PUBLISHED' && ev.statut !== 'OPEN' && ev.id) {
-                              <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="publishEvent(ev.id)">Publier</button>
-                            }
-                            @if (ev.statut !== 'CANCELLED' && ev.id) {
-                              <button mat-stroked-button color="warn" class="btn-sm" (click)="cancelEvent(ev.id)">Annuler</button>
-                            }
-                            @if (ev.id) {
-                              <button mat-stroked-button color="warn" class="btn-sm" (click)="deleteEvent(ev.id)" title="Supprimer">
-                                <i class="fa-solid fa-trash"></i>
-                              </button>
-                            }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+              <div class="toolbar-split">
+                <div class="ce-chips-row" style="margin: 0">
+                  <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === ''" (click)="eventStatusFilter.set('')">Tous ({{ events().length }})</button>
+                  <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === 'OPEN'" (click)="eventStatusFilter.set('OPEN')">Ouverts / Publiés</button>
+                  <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === 'CANCELLED'" (click)="eventStatusFilter.set('CANCELLED')">Annulés</button>
                 </div>
-              }
-            </section>
-          }
 
-          <!-- ================= 4. VENUES & BUILDINGS ================= -->
-          @if (section() === 'venues') {
-            <div class="ce-chips-row">
-              <button type="button" class="ce-chip" [class.active]="venueTab() === 'venues'" (click)="venueTab.set('venues')">
-                <i class="fa-solid fa-door-open"></i> Salles ({{ venues().length }})
-              </button>
-              <button type="button" class="ce-chip" [class.active]="venueTab() === 'buildings'" (click)="venueTab.set('buildings')">
-                <i class="fa-solid fa-building"></i> Bâtiments ({{ buildings().length }})
-              </button>
-            </div>
+                <div class="ce-sort-pill">
+                  <i class="fa-solid fa-tags"></i>
+                  <span class="ce-sort-label">Catégorie :</span>
+                  <select [ngModel]="eventCategoryFilter()" (ngModelChange)="eventCategoryFilter.set($event)">
+                    <option [ngValue]="null">Toutes</option>
+                    @for (cat of categories(); track cat.id) {
+                      <option [ngValue]="cat.id">{{ cat.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
 
-            @if (venueTab() === 'venues') {
-              <div class="split-crud">
-                <section class="ce-card panel">
-                  <h3>{{ editingVenueId() ? 'Modifier la salle' : 'Nouvelle salle' }}</h3>
-                  <form [formGroup]="venueForm" (ngSubmit)="saveVenue()" class="stack-form">
-                    <div class="ce-filter-field">
-                      <label for="vName">Nom de la salle</label>
-                      <input id="vName" class="ce-glass-input" formControlName="name" placeholder="Ex : Amphi A" />
-                    </div>
-                    <div class="form-grid-2">
-                      <div class="ce-filter-field">
-                        <label for="vType">Type</label>
-                        <select id="vType" class="ce-glass-select" formControlName="type">
-                          <option value="AMPHI">AMPHI</option>
-                          <option value="SALLE">SALLE</option>
-                          <option value="LABO">LABO</option>
-                          <option value="TERRAIN">TERRAIN</option>
-                        </select>
-                      </div>
-                      <div class="ce-filter-field">
-                        <label for="vCap">Capacité</label>
-                        <input id="vCap" type="number" class="ce-glass-input" formControlName="capacity" />
-                      </div>
-                    </div>
-                    <div class="form-grid-2">
-                      <div class="ce-filter-field">
-                        <label for="vStatus">Statut</label>
-                        <select id="vStatus" class="ce-glass-select" formControlName="status">
-                          <option value="ACTIVE">ACTIVE</option>
-                          <option value="MAINTENANCE">MAINTENANCE</option>
-                          <option value="CLOSED">CLOSED</option>
-                        </select>
-                      </div>
-                      <div class="ce-filter-field">
-                        <label for="vBuilding">Bâtiment</label>
-                        <select id="vBuilding" class="ce-glass-select" formControlName="buildingId">
-                          @for (b of buildings(); track b.id) {
-                            <option [ngValue]="b.id">{{ b.name }}</option>
-                          }
-                        </select>
-                      </div>
-                    </div>
-                    <div class="btn-row">
-                      <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="venueForm.invalid">
-                        {{ editingVenueId() ? 'Mettre à jour' : 'Ajouter la salle' }}
-                      </button>
-                      @if (editingVenueId()) {
-                        <button mat-stroked-button type="button" (click)="cancelEditVenue()">Annuler</button>
-                      }
-                    </div>
-                  </form>
-                </section>
-
-                <section class="ce-card panel">
-                  <h3>Liste des salles ({{ filteredVenues().length }})</h3>
+              <section class="adm-panel">
+                @if (filteredEvents().length === 0) {
+                  <p class="muted">Aucun événement trouvé avec ces filtres.</p>
+                } @else {
                   <div class="table-wrap">
                     <table>
                       <thead>
                         <tr>
-                          <th>Nom</th>
-                          <th>Bâtiment</th>
-                          <th>Type / Capacité</th>
+                          <th>Événement</th>
+                          <th>Date</th>
+                          <th>Lieu &amp; Club</th>
+                          <th>Remplissage</th>
                           <th>Statut</th>
                           <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        @for (v of filteredVenues(); track v.id) {
+                        @for (ev of filteredEvents(); track ev.id) {
                           <tr>
-                            <td><strong>{{ v.name }}</strong></td>
-                            <td class="muted">{{ buildingName(v.buildingId) }}</td>
-                            <td>{{ v.type }} • {{ v.capacity }} pl.</td>
-                            <td><app-status-badge [status]="v.status || 'ACTIVE'" /></td>
+                            <td>
+                              <strong>{{ ev.nom }}</strong>
+                              <div><span class="tag-mini">{{ categoryLabel(ev.categoryId) }}</span></div>
+                            </td>
+                            <td>{{ ev.date }}</td>
+                            <td>
+                              <div>{{ ev.lieu }}</div>
+                              <div class="muted">{{ clubName(ev.clubId) }}</div>
+                            </td>
+                            <td>
+                              <div><strong>{{ confirmedEventCount(ev.id) }}</strong> / {{ ev.maxParticipants ?? '∞' }}</div>
+                              <div class="mini-bar"><div class="mini-fill" [style.width.%]="eventFillPct(ev)"></div></div>
+                            </td>
+                            <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
                             <td class="btn-row">
-                              <button type="button" class="icon-act" (click)="editVenue(v)" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button>
-                              <button type="button" class="icon-act danger" (click)="deleteVenue(v.id!)" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                              <a class="icon-act" [routerLink]="['/events', ev.id]" title="Voir la fiche"><i class="fa-regular fa-eye"></i></a>
+                              @if (ev.statut !== 'PUBLISHED' && ev.statut !== 'OPEN' && ev.id) {
+                                <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="publishEvent(ev.id)">Publier</button>
+                              }
+                              @if (ev.statut !== 'CANCELLED' && ev.id) {
+                                <button mat-stroked-button color="warn" class="btn-sm" (click)="cancelEvent(ev.id)">Annuler</button>
+                              }
+                              @if (ev.id && confirmDeleteEventId() === ev.id) {
+                                <span class="confirm-pill">
+                                  Supprimer ?
+                                  <button type="button" class="icon-act danger" (click)="deleteEvent(ev.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                  <button type="button" class="icon-act" (click)="confirmDeleteEventId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                </span>
+                              } @else if (ev.id) {
+                                <button type="button" class="icon-act danger" (click)="confirmDeleteEventId.set(ev.id)" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                              }
                             </td>
                           </tr>
                         }
                       </tbody>
                     </table>
                   </div>
-                </section>
-              </div>
-            } @else {
-              <div class="split-crud">
-                <section class="ce-card panel">
-                  <h3>{{ editingBuildingId() ? 'Modifier le bâtiment' : 'Nouveau bâtiment' }}</h3>
-                  <form [formGroup]="buildingForm" (ngSubmit)="saveBuilding()" class="stack-form">
-                    <div class="ce-filter-field">
-                      <label for="bName">Nom du bâtiment</label>
-                      <input id="bName" class="ce-glass-input" formControlName="name" placeholder="Ex : Bloc A" />
-                    </div>
-                    <div class="ce-filter-field">
-                      <label for="bAddr">Adresse</label>
-                      <input id="bAddr" class="ce-glass-input" formControlName="address" placeholder="Avenue du Campus" />
-                    </div>
-                    <div class="ce-filter-field">
-                      <label for="bFloors">Nombre d'étages</label>
-                      <input id="bFloors" type="number" class="ce-glass-input" formControlName="floors" />
-                    </div>
-                    <div class="btn-row">
-                      <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="buildingForm.invalid">
-                        {{ editingBuildingId() ? 'Mettre à jour' : 'Ajouter le bâtiment' }}
-                      </button>
-                      @if (editingBuildingId()) {
-                        <button mat-stroked-button type="button" (click)="cancelEditBuilding()">Annuler</button>
-                      }
-                    </div>
-                  </form>
-                </section>
+                }
+              </section>
+            }
 
-                <section class="ce-card panel">
-                  <h3>Liste des bâtiments ({{ filteredBuildings().length }})</h3>
+            <!-- ================= 3. CLUBS ================= -->
+            @if (section() === 'clubs') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Clubs Actifs</span><strong>{{ activeClubsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>En attente</span><strong>{{ pendingClubsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Suspendus</span><strong>{{ suspendedClubsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Validations en file</span><strong>{{ pendingValidationsCount() }}</strong></div>
+              </div>
+
+              <div class="toolbar-split">
+                <div class="ce-chips-row" style="margin: 0">
+                  <button type="button" class="ce-chip" [class.active]="clubTab() === 'validations'" (click)="clubTab.set('validations')">Demandes ({{ validations().length }})</button>
+                  <button type="button" class="ce-chip" [class.active]="clubTab() === 'all'" (click)="clubTab.set('all')">Annuaire ({{ clubs().length }})</button>
+                </div>
+
+                @if (clubTab() === 'all') {
+                  <div class="ce-sort-pill">
+                    <i class="fa-solid fa-filter"></i>
+                    <span class="ce-sort-label">Statut :</span>
+                    <select [ngModel]="clubStatusFilter()" (ngModelChange)="clubStatusFilter.set($event)">
+                      <option value="">Tous</option>
+                      <option value="ACTIVE">Actifs</option>
+                      <option value="PENDING">En attente</option>
+                      <option value="SUSPENDED">Suspendus</option>
+                    </select>
+                  </div>
+                }
+              </div>
+
+              @if (clubTab() === 'validations') {
+                <div class="val-cards-grid">
+                  @if (orderedValidations().length === 0) {
+                    <div class="adm-panel"><p class="muted">Aucune demande de validation trouvée.</p></div>
+                  } @else {
+                    @for (vr of orderedValidations(); track vr.id) {
+                      <article class="adm-panel val-card">
+                        <div class="val-card-top">
+                          <span class="tag-mini">{{ clubCategory(vr.clubId) }}</span>
+                          <app-status-badge [status]="vr.decision || 'PENDING'" />
+                        </div>
+                        <h4>{{ clubName(vr.clubId) }}</h4>
+                        <p class="muted">Soumis par <strong>{{ vr.submittedBy }}</strong></p>
+                        <p class="val-desc">{{ clubDescription(vr.clubId) || vr.comment || 'En attente de validation.' }}</p>
+                        @if (vr.decision === 'PENDING' && vr.id) {
+                          <div class="btn-row" style="margin-top: auto; padding-top: 8px">
+                            <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="approveValidation(vr)">
+                              <i class="fa-solid fa-check"></i> Approuver
+                            </button>
+                            <button mat-stroked-button class="btn-sm" (click)="rejectValidation(vr)">
+                              <i class="fa-solid fa-xmark"></i> Rejeter
+                            </button>
+                          </div>
+                        }
+                      </article>
+                    }
+                  }
+                </div>
+              } @else {
+                <section class="adm-panel">
+                  @if (filteredClubs().length === 0) {
+                    <p class="muted">Aucun club correspondant.</p>
+                  } @else {
+                    <div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr><th>Club</th><th>Catégorie</th><th>Responsable</th><th>Statut</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                          @for (c of filteredClubs(); track c.id) {
+                            <tr>
+                              <td>
+                                <strong>{{ c.nom }}</strong>
+                                <div class="muted clip-txt">{{ c.description }}</div>
+                              </td>
+                              <td><span class="tag-mini">{{ c.category }}</span></td>
+                              <td class="muted">{{ c.responsable }}</td>
+                              <td><app-status-badge [status]="c.status || 'ACTIVE'" /></td>
+                              <td class="btn-row">
+                                <a class="icon-act" [routerLink]="['/clubs', c.id]" title="Voir fiche"><i class="fa-regular fa-eye"></i></a>
+                                @if (c.status !== 'ACTIVE' && c.id) {
+                                  <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="validateClub(c.id)">Activer</button>
+                                }
+                                @if (c.status !== 'SUSPENDED' && c.id) {
+                                  <button mat-stroked-button color="warn" class="btn-sm" (click)="suspendClub(c.id)">Suspendre</button>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
+              }
+            }
+
+            <!-- ================= 4. VENUES & BUILDINGS (FULL WIDTH + BUTTON TO OPEN FORM MODAL) ================= -->
+            @if (section() === 'venues') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Total Salles</span><strong>{{ venues().length }}</strong></div>
+                <div class="adm-mini-stat"><span>Salles Actives</span><strong>{{ activeVenuesCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Maintenance / Fermées</span><strong>{{ venues().length - activeVenuesCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Bâtiments</span><strong>{{ buildings().length }}</strong></div>
+              </div>
+
+              <div class="toolbar-split">
+                <div class="ce-chips-row" style="margin: 0">
+                  <button type="button" class="ce-chip" [class.active]="venueTab() === 'venues'" (click)="venueTab.set('venues')">Salles ({{ venues().length }})</button>
+                  <button type="button" class="ce-chip" [class.active]="venueTab() === 'buildings'" (click)="venueTab.set('buildings')">Bâtiments ({{ buildings().length }})</button>
+                </div>
+
+                <div class="toolbar-right">
+                  @if (venueTab() === 'venues') {
+                    <div class="ce-sort-pill">
+                      <i class="fa-solid fa-layer-group"></i>
+                      <span class="ce-sort-label">Type :</span>
+                      <select [ngModel]="venueTypeFilter()" (ngModelChange)="venueTypeFilter.set($event)">
+                        <option value="">Tous</option>
+                        <option value="AMPHI">AMPHI</option>
+                        <option value="SALLE">SALLE</option>
+                        <option value="LABO">LABO</option>
+                        <option value="TERRAIN">TERRAIN</option>
+                      </select>
+                    </div>
+                    <button mat-flat-button class="ce-btn-gradient" (click)="openCreateVenue()">
+                      <i class="fa-solid fa-plus"></i>
+                      Ajouter une salle
+                    </button>
+                  } @else {
+                    <button mat-flat-button class="ce-btn-gradient" (click)="openCreateBuilding()">
+                      <i class="fa-solid fa-plus"></i>
+                      Ajouter un bâtiment
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (venueTab() === 'venues') {
+                <section class="adm-panel">
+                  @if (filteredVenues().length === 0) {
+                    <p class="muted">Aucune salle trouvée.</p>
+                  } @else {
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>Salle</th><th>Bâtiment</th><th>Type</th><th>Capacité</th><th>Statut</th><th>Actions</th></tr></thead>
+                        <tbody>
+                          @for (v of filteredVenues(); track v.id) {
+                            <tr>
+                              <td><strong>{{ v.name }}</strong></td>
+                              <td class="muted">{{ buildingName(v.buildingId) }}</td>
+                              <td><span class="tag-mini">{{ v.type }}</span></td>
+                              <td><strong>{{ v.capacity }}</strong> places</td>
+                              <td><app-status-badge [status]="v.status || 'ACTIVE'" /></td>
+                              <td class="btn-row">
+                                <a class="icon-act" [routerLink]="['/venues', v.id]" title="Voir fiche"><i class="fa-regular fa-eye"></i></a>
+                                <button type="button" class="icon-act" (click)="editVenue(v)" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+                                @if (v.id && confirmDeleteVenueId() === v.id) {
+                                  <span class="confirm-pill">
+                                    Supprimer ?
+                                    <button type="button" class="icon-act danger" (click)="deleteVenue(v.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                    <button type="button" class="icon-act" (click)="confirmDeleteVenueId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                  </span>
+                                } @else if (v.id) {
+                                  <button type="button" class="icon-act danger" (click)="confirmDeleteVenueId.set(v.id)" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
+              } @else {
+                <section class="adm-panel">
+                  @if (filteredBuildings().length === 0) {
+                    <p class="muted">Aucun bâtiment trouvé.</p>
+                  } @else {
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>Bâtiment</th><th>Adresse</th><th>Étages</th><th>Salles</th><th>Actions</th></tr></thead>
+                        <tbody>
+                          @for (b of filteredBuildings(); track b.id) {
+                            <tr>
+                              <td><strong>{{ b.name }}</strong></td>
+                              <td class="muted">{{ b.address }}</td>
+                              <td>{{ b.floors }}</td>
+                              <td><span class="tag-mini">{{ countVenuesInBuilding(b.id) }} salle(s)</span></td>
+                              <td class="btn-row">
+                                <button type="button" class="icon-act" (click)="editBuilding(b)" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+                                @if (b.id && confirmDeleteBuildingId() === b.id) {
+                                  <span class="confirm-pill">
+                                    Supprimer ?
+                                    <button type="button" class="icon-act danger" (click)="deleteBuilding(b.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                    <button type="button" class="icon-act" (click)="confirmDeleteBuildingId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                  </span>
+                                } @else if (b.id) {
+                                  <button type="button" class="icon-act danger" (click)="confirmDeleteBuildingId.set(b.id)" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
+              }
+            }
+
+            <!-- ================= 5. CATEGORIES (FULL WIDTH + BUTTON TO OPEN FORM MODAL) ================= -->
+            @if (section() === 'categories') {
+              <div class="toolbar-split">
+                <div class="adm-mini-stats" style="flex: 1">
+                  <div class="adm-mini-stat"><span>Catégories</span><strong>{{ categories().length }}</strong></div>
+                  <div class="adm-mini-stat"><span>Événements classés</span><strong>{{ categorizedEventsCount() }}</strong></div>
+                </div>
+                <button mat-flat-button class="ce-btn-gradient" (click)="openCreateCategory()">
+                  <i class="fa-solid fa-plus"></i>
+                  Ajouter une catégorie
+                </button>
+              </div>
+
+              <section class="adm-panel">
+                @if (filteredCategories().length === 0) {
+                  <p class="muted">Aucune catégorie enregistrée.</p>
+                } @else {
                   <div class="table-wrap">
                     <table>
-                      <thead>
-                        <tr>
-                          <th>Bâtiment</th>
-                          <th>Adresse</th>
-                          <th>Étages</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
+                      <thead><tr><th>Libellé</th><th>Événements associés</th><th>Actions</th></tr></thead>
                       <tbody>
-                        @for (b of filteredBuildings(); track b.id) {
+                        @for (cat of filteredCategories(); track cat.id) {
                           <tr>
-                            <td><strong>{{ b.name }}</strong></td>
-                            <td class="muted">{{ b.address }}</td>
-                            <td>{{ b.floors }}</td>
+                            <td><span class="tag-mini">{{ cat.label }}</span></td>
+                            <td class="muted">{{ countEventsInCategory(cat.id) }} événement(s)</td>
                             <td class="btn-row">
-                              <button type="button" class="icon-act" (click)="editBuilding(b)" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button>
-                              <button type="button" class="icon-act danger" (click)="deleteBuilding(b.id!)" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                              <button type="button" class="icon-act" (click)="editCategory(cat)" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+                              @if (cat.id && confirmDeleteCategoryId() === cat.id) {
+                                <span class="confirm-pill">
+                                  Supprimer ?
+                                  <button type="button" class="icon-act danger" (click)="deleteCategory(cat.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                  <button type="button" class="icon-act" (click)="confirmDeleteCategoryId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                </span>
+                              } @else if (cat.id) {
+                                <button type="button" class="icon-act danger" (click)="confirmDeleteCategoryId.set(cat.id)" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                              }
                             </td>
                           </tr>
                         }
                       </tbody>
                     </table>
                   </div>
-                </section>
-              </div>
+                }
+              </section>
+            }
+
+            <!-- ================= 6. ML ANALYTICS ================= -->
+            @if (section() === 'ml') {
+              <app-ml-dashboard />
             }
           }
+        </main>
+      </div>
 
-          <!-- ================= 5. CATEGORIES ================= -->
-          @if (section() === 'categories') {
-            <div class="split-crud">
-              <section class="ce-card panel">
-                <h3>{{ editingCategoryId() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h3>
-                <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()" class="stack-form">
-                  <div class="ce-filter-field">
-                    <label for="catLabel">Libellé</label>
-                    <input id="catLabel" class="ce-glass-input" formControlName="label" placeholder="Ex : Hackathon &amp; Tech" />
+      <!-- ================= ENHANCED GLASS FORM MODAL (ADD / EDIT) ================= -->
+      @if (activeModal(); as modalKind) {
+        <div class="adm-modal-backdrop" (click)="closeModal()" (keyup.escape)="closeModal()">
+          <div class="adm-modal" (click)="$event.stopPropagation()">
+            @if (modalKind === 'venue') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-door-open"></i></span>
+                  <div>
+                    <h3>{{ editingVenueId() ? 'Modifier la salle' : 'Nouvelle salle' }}</h3>
+                    <p class="adm-modal-sub">Capacité, catégorie d'espace et bâtiment associé</p>
                   </div>
-                  <div class="btn-row">
-                    <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="categoryForm.invalid">
-                      {{ editingCategoryId() ? 'Mettre à jour' : 'Créer la catégorie' }}
-                    </button>
-                    @if (editingCategoryId()) {
-                      <button mat-stroked-button type="button" (click)="cancelEditCategory()">Annuler</button>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <form [formGroup]="venueForm" (ngSubmit)="saveVenue()">
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="mVN">Nom de la salle *</label>
+                    <span class="adm-char-cnt">{{ (venueForm.value.name ?? '').length }}/80</span>
+                  </div>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(venueForm, 'name') || venueDuplicateError()" [class.is-valid]="isFieldValid(venueForm, 'name') && !venueDuplicateError()">
+                    <i class="fa-solid fa-signature"></i>
+                    <input id="mVN" formControlName="name" placeholder="Ex : Amphi Pasteur" />
+                    @if (isFieldValid(venueForm, 'name') && !venueDuplicateError()) {
+                      <i class="fa-solid fa-circle-check ok-ic"></i>
                     }
                   </div>
-                </form>
-              </section>
-
-              <section class="ce-card panel">
-                <h3>Catégories existantes ({{ filteredCategories().length }})</h3>
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Libellé</th>
-                        <th>Événements associés</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (cat of filteredCategories(); track cat.id) {
-                        <tr>
-                          <td><strong>{{ cat.label }}</strong></td>
-                          <td class="muted">{{ countEventsInCategory(cat.id) }} événement(s)</td>
-                          <td class="btn-row">
-                            <button type="button" class="icon-act" (click)="editCategory(cat)" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="icon-act danger" (click)="deleteCategory(cat.id!)" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
+                  @if (venueNameError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
                 </div>
-              </section>
-            </div>
-          }
-        }
-      </main>
+
+                <div class="ce-filter-field">
+                  <label>Type d'espace *</label>
+                  <div class="adm-choice-grid">
+                    @for (t of venueTypeOptions; track t.value) {
+                      <button type="button" class="adm-choice-btn" [class.active]="venueForm.value.type === t.value" (click)="venueForm.patchValue({ type: t.value })">
+                        <i [class]="t.icon"></i>
+                        <span>{{ t.value }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="ce-filter-field">
+                    <label for="mVC">Capacité (places) *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(venueForm, 'capacity')" [class.is-valid]="isFieldValid(venueForm, 'capacity')">
+                      <i class="fa-solid fa-users"></i>
+                      <input id="mVC" type="number" formControlName="capacity" placeholder="120" />
+                    </div>
+                    @if (venueCapacityError(); as msg) {
+                      <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                    }
+                  </div>
+
+                  <div class="ce-filter-field">
+                    <label for="mVB">Bâtiment *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(venueForm, 'buildingId')" [class.is-valid]="isFieldValid(venueForm, 'buildingId')">
+                      <i class="fa-solid fa-building"></i>
+                      <select id="mVB" formControlName="buildingId">
+                        <option [ngValue]="0" disabled>Choisir...</option>
+                        @for (b of buildings(); track b.id) {
+                          <option [ngValue]="b.id">{{ b.name }}</option>
+                        }
+                      </select>
+                    </div>
+                    @if (isFieldInvalid(venueForm, 'buildingId')) {
+                      <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Sélectionnez un bâtiment.</small>
+                    }
+                  </div>
+                </div>
+
+                <div class="ce-filter-field">
+                  <label>Disponibilité *</label>
+                  <div class="adm-choice-grid cols-3">
+                    <button type="button" class="adm-choice-btn" [class.active]="venueForm.value.status === 'ACTIVE'" (click)="venueForm.patchValue({ status: 'ACTIVE' })">
+                      <span class="status-dot s-active"></span>
+                      <span>ACTIVE</span>
+                    </button>
+                    <button type="button" class="adm-choice-btn" [class.active]="venueForm.value.status === 'MAINTENANCE'" (click)="venueForm.patchValue({ status: 'MAINTENANCE' })">
+                      <span class="status-dot s-maint"></span>
+                      <span>MAINTENANCE</span>
+                    </button>
+                    <button type="button" class="adm-choice-btn" [class.active]="venueForm.value.status === 'CLOSED'" (click)="venueForm.patchValue({ status: 'CLOSED' })">
+                      <span class="status-dot s-closed"></span>
+                      <span>CLOSED</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Enregistrement...' : (editingVenueId() ? 'Mettre à jour' : 'Créer la salle') }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            @if (modalKind === 'building') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-building"></i></span>
+                  <div>
+                    <h3>{{ editingBuildingId() ? 'Modifier le bâtiment' : 'Nouveau bâtiment' }}</h3>
+                    <p class="adm-modal-sub">Renseignez la localisation et le nombre d'étages</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <form [formGroup]="buildingForm" (ngSubmit)="saveBuilding()">
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="mBN">Nom du bâtiment *</label>
+                    <span class="adm-char-cnt">{{ (buildingForm.value.name ?? '').length }}/80</span>
+                  </div>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(buildingForm, 'name') || buildingDuplicateError()" [class.is-valid]="isFieldValid(buildingForm, 'name') && !buildingDuplicateError()">
+                    <i class="fa-solid fa-building"></i>
+                    <input id="mBN" formControlName="name" placeholder="Ex : Bloc Sciences" />
+                    @if (isFieldValid(buildingForm, 'name') && !buildingDuplicateError()) {
+                      <i class="fa-solid fa-circle-check ok-ic"></i>
+                    }
+                  </div>
+                  @if (buildingNameError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
+                </div>
+
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="mBA">Adresse *</label>
+                    <span class="adm-char-cnt">{{ (buildingForm.value.address ?? '').length }}/160</span>
+                  </div>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(buildingForm, 'address')" [class.is-valid]="isFieldValid(buildingForm, 'address')">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <input id="mBA" formControlName="address" placeholder="Ex : Avenue de l'Université" />
+                    @if (isFieldValid(buildingForm, 'address')) {
+                      <i class="fa-solid fa-circle-check ok-ic"></i>
+                    }
+                  </div>
+                  @if (buildingAddressError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
+                </div>
+
+                <div class="ce-filter-field">
+                  <label for="mBF">Nombre d'étages *</label>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(buildingForm, 'floors')" [class.is-valid]="isFieldValid(buildingForm, 'floors')">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <input id="mBF" type="number" formControlName="floors" />
+                  </div>
+                  @if (buildingFloorsError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
+                </div>
+
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Enregistrement...' : (editingBuildingId() ? 'Mettre à jour' : 'Ajouter le bâtiment') }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            @if (modalKind === 'category') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-tags"></i></span>
+                  <div>
+                    <h3>{{ editingCategoryId() ? 'Modifier la catégorie' : 'Nouvelle catégorie' }}</h3>
+                    <p class="adm-modal-sub">Thématique affichée dans le catalogue des événements</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+              <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="mCL">Libellé *</label>
+                    <span class="adm-char-cnt">{{ (categoryForm.value.label ?? '').length }}/50</span>
+                  </div>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(categoryForm, 'label') || categoryDuplicateError()" [class.is-valid]="isFieldValid(categoryForm, 'label') && !categoryDuplicateError()">
+                    <i class="fa-solid fa-tag"></i>
+                    <input id="mCL" formControlName="label" placeholder="Ex : Hackathon & Tech" />
+                    @if (isFieldValid(categoryForm, 'label') && !categoryDuplicateError()) {
+                      <i class="fa-solid fa-circle-check ok-ic"></i>
+                    }
+                  </div>
+                  @if (categoryLabelError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
+                </div>
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Enregistrement...' : (editingCategoryId() ? 'Mettre à jour' : 'Créer la catégorie') }}
+                  </button>
+                </div>
+              </form>
+            }
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [
     `
-      .side-group-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ce-muted); padding: 4px 12px; }
-      .side-num { font-size: 0.72rem; color: var(--ce-muted); font-weight: 700; }
-      .side-ext { font-size: 0.72rem; color: var(--ce-muted); }
-      .sidebar-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--ce-border-soft); }
-      .admin-content { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-      .admin-topbar { padding: 18px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-      .crumb { font-size: 0.76rem; color: #c084fc; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 2px; }
-      .admin-topbar h1 { margin: 0; font-size: 1.45rem; font-weight: 800; color: #ffffff; }
-      .admin-search { max-width: 340px; }
-      .kpi-click { text-align: left; font-family: inherit; cursor: pointer; transition: transform 0.18s ease, border-color 0.18s ease; }
-      .kpi-click:hover { transform: translateY(-2px); border-color: var(--ce-border-glow); }
-      .panel { padding: 20px 22px; }
-      .panel h3 { margin: 0 0 14px; font-size: 1.04rem; font-weight: 700; color: #ffffff; }
-      .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+      .online-dot { position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; border: 2px solid #0d1222; }
+      .caret { font-size: 0.7rem; color: #94a3b8; }
+      .menu-ic { margin-right: 8px; color: #c084fc; }
+      .head-actions, .toolbar-right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .toolbar-split { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+      .kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .kpi-lbl { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 6px; }
+      .kpi-val { font-size: 1.75rem; font-weight: 800; color: #ffffff; }
+      .kpi-ic { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #ffffff; font-size: 0.9rem; }
+      .kpi-ic.purple { background: #7c3aed; }
+      .kpi-ic.pink { background: #db2777; }
+      .kpi-ic.orange { background: #ea580c; }
+      .kpi-ic.amber { background: #d97706; }
+      .kpi-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 0.76rem; }
+      .trend-up { color: #4ade80; font-weight: 600; }
+      .trend-soft { color: #93c5fd; font-weight: 600; }
+      .trend-warn { color: #fb923c; font-weight: 600; }
+      .spark { width: 58px; height: 18px; }
+      .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
       .panel-head h3 { margin: 0; }
+      .panel-sub, .muted { font-size: 0.8rem; color: #94a3b8; }
+      .wave-svg { width: 100%; height: 186px; display: block; }
+      .chart-legend { display: flex; justify-content: center; gap: 20px; font-size: 0.78rem; color: #cbd5e1; margin-top: 6px; }
+      .dot-p, .dot-o { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+      .dot-p { background: #c084fc; }
+      .dot-o { background: #fb923c; }
+      .spotlight-panel { display: flex; flex-direction: column; gap: 10px; }
+      .spot-kicker { font-size: 0.74rem; font-weight: 700; color: #c084fc; text-transform: uppercase; letter-spacing: 0.06em; }
+      .spot-meta { font-size: 0.84rem; color: #cbd5e1; display: flex; align-items: center; gap: 7px; }
+      .spot-meta i { color: #fb923c; }
+      .spot-stat { margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+      .spot-stat strong { font-size: 1.3rem; color: #ffffff; margin-right: 6px; }
+      .spot-stat span { font-size: 0.8rem; color: #94a3b8; }
+      .pending-alert { margin-top: auto; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(249, 115, 22, 0.35); background: rgba(249, 115, 22, 0.14); color: #fdba74; font-family: inherit; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
       .link-btn { background: transparent; border: none; color: #c084fc; font-weight: 600; font-size: 0.84rem; cursor: pointer; font-family: inherit; }
-      .val-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--ce-border-soft); }
-      .val-row:last-child { border-bottom: none; }
-      .tag-mini { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
-      .chip-sep { color: rgba(255, 255, 255, 0.18); margin: 0 4px; }
+      .val-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+      .val-card { display: flex; flex-direction: column; gap: 8px; }
+      .val-card-top { display: flex; justify-content: space-between; align-items: center; }
+      .val-card h4 { margin: 2px 0 0; font-size: 1.05rem; color: #ffffff; }
+      .val-desc { margin: 0; font-size: 0.84rem; color: #cbd5e1; line-height: 1.45; }
+      .clip-txt { max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .tag-mini { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
       .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-      .btn-sm { height: 32px !important; padding: 0 12px !important; font-size: 0.8rem !important; border-radius: 8px !important; }
-      .row-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
-      .split-crud { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 18px; align-items: start; }
-      .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-      .stack-form { display: flex; flex-direction: column; gap: 4px; }
-      .icon-act { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #c084fc; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+      .btn-sm { height: 30px !important; padding: 0 11px !important; font-size: 0.78rem !important; border-radius: 8px !important; }
+      .icon-act { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #c084fc; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
       .icon-act.danger { color: #f87171; }
-      .icon-act:hover { background: rgba(255, 255, 255, 0.12); }
-      .donut-layout { display: flex; align-items: center; gap: 26px; flex-wrap: wrap; }
-      .donut-ring { width: 142px; height: 142px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-      .donut-hole { width: 88px; height: 88px; border-radius: 50%; background: #131a2e; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--ce-border); }
-      .donut-hole strong { font-size: 1.4rem; line-height: 1.1; color: #ffffff; }
-      .donut-hole span { font-size: 0.72rem; color: var(--ce-muted); }
-      .donut-legend { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 8px; }
-      .legend-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; }
-      .leg-left { display: inline-flex; align-items: center; gap: 8px; }
-      .dot { width: 10px; height: 10px; border-radius: 50%; }
-      .bar-chart { height: 165px; display: flex; align-items: flex-end; gap: 14px; padding-top: 18px; border-bottom: 1px solid var(--ce-border); }
-      .bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 36px; }
-      .bar-val { font-size: 0.76rem; font-weight: 700; color: var(--ce-ink-soft); }
-      .bar-fill { width: 100%; max-width: 44px; min-height: 10px; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #f97316 0%, #c026d3 100%); }
-      .bar-fill.alt { background: linear-gradient(180deg, #60a5fa 0%, #7c3aed 100%); }
-      .bar-lbl { font-size: 0.74rem; color: var(--ce-muted); max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 4px; }
-      .muted { font-size: 0.82rem; color: var(--ce-muted); }
-      @media (max-width: 960px) { .split-crud, .form-grid-2 { grid-template-columns: 1fr; } }
+      .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+      .mini-bar { height: 5px; width: 90px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 4px; }
+      .mini-fill { height: 100%; background: var(--ce-gradient); border-radius: 999px; }
     `,
   ],
 })
@@ -666,10 +1012,21 @@ export class AdminDashboardComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
 
   readonly section = signal<AdminSection>('overview');
+  readonly activeModal = signal<AdminModalKind>(null);
+  readonly saving = signal(false);
+
+  readonly venueTypeOptions = [
+    { value: 'AMPHI', icon: 'fa-solid fa-landmark' },
+    { value: 'SALLE', icon: 'fa-solid fa-door-open' },
+    { value: 'LABO', icon: 'fa-solid fa-flask' },
+    { value: 'TERRAIN', icon: 'fa-solid fa-futbol' },
+  ];
   readonly clubTab = signal<'validations' | 'all'>('validations');
   readonly venueTab = signal<'venues' | 'buildings'>('venues');
-  readonly clubStatusFilter = signal('');
   readonly eventStatusFilter = signal('');
+  readonly eventCategoryFilter = signal<number | null>(null);
+  readonly clubStatusFilter = signal('');
+  readonly venueTypeFilter = signal('');
   readonly search = signal('');
   readonly loading = signal(true);
 
@@ -686,242 +1043,460 @@ export class AdminDashboardComponent implements OnInit {
   readonly editingVenueId = signal<number | null>(null);
   readonly editingCategoryId = signal<number | null>(null);
 
-  readonly activeClubsCount = computed(
-    () => this.clubs().filter((c) => c.status === 'ACTIVE').length
-  );
-  readonly publishedEventsCount = computed(
-    () => this.events().filter((e) => e.statut !== 'CANCELLED').length
-  );
-  readonly pendingValidations = computed(
-    () => this.validations().filter((v) => v.decision === 'PENDING')
-  );
-  readonly pendingValidationsCount = computed(() => this.pendingValidations().length);
-  readonly confirmedRegistrations = computed(
-    () => this.registrations().filter((r) => r.status === 'CONFIRMED').length
+  readonly confirmDeleteEventId = signal<number | null>(null);
+  readonly confirmDeleteVenueId = signal<number | null>(null);
+  readonly confirmDeleteBuildingId = signal<number | null>(null);
+  readonly confirmDeleteCategoryId = signal<number | null>(null);
+
+  readonly activeClubsCount = computed(() => this.clubs().filter((c) => c.status === 'ACTIVE').length);
+  readonly pendingClubsCount = computed(() => this.clubs().filter((c) => c.status === 'PENDING').length);
+  readonly suspendedClubsCount = computed(() => this.clubs().filter((c) => c.status === 'SUSPENDED').length);
+  readonly publishedEventsCount = computed(() => this.events().filter((e) => e.statut !== 'CANCELLED').length);
+  readonly cancelledEventsCount = computed(() => this.events().filter((e) => e.statut === 'CANCELLED').length);
+  readonly pendingValidationsCount = computed(() => this.validations().filter((v) => v.decision === 'PENDING').length);
+  readonly confirmedRegistrations = computed(() => this.registrations().filter((r) => r.status === 'CONFIRMED').length);
+  readonly activeVenuesCount = computed(() => this.venues().filter((v) => (v.status ?? 'ACTIVE') === 'ACTIVE').length);
+  readonly categorizedEventsCount = computed(() => this.events().filter((e) => !!e.categoryId).length);
+
+  readonly activeVenuesPct = computed(() => {
+    const total = this.venues().length;
+    return total === 0 ? 0 : Math.round((this.activeVenuesCount() / total) * 100);
+  });
+
+  readonly nextEvent = computed(() =>
+    this.events().find((e) => e.statut !== 'CANCELLED') ?? this.events()[0] ?? null
   );
 
   readonly orderedValidations = computed(() => {
     const q = this.search().trim().toLowerCase();
-    const list = this.validations().filter((v) => {
-      if (!q) return true;
-      return (
-        this.clubName(v.clubId).toLowerCase().includes(q) ||
-        (v.submittedBy ?? '').toLowerCase().includes(q)
-      );
-    });
-    return [...list].sort((a, b) => {
-      const aP = a.decision === 'PENDING' ? 0 : 1;
-      const bP = b.decision === 'PENDING' ? 0 : 1;
-      return aP - bP;
-    });
+    const list = this.validations().filter((v) => !q || this.clubName(v.clubId).toLowerCase().includes(q) || (v.submittedBy ?? '').toLowerCase().includes(q));
+    return [...list].sort((a, b) => (a.decision === 'PENDING' ? 0 : 1) - (b.decision === 'PENDING' ? 0 : 1));
   });
 
   readonly filteredClubs = computed(() => {
     const q = this.search().trim().toLowerCase();
     const st = this.clubStatusFilter();
     return this.clubs().filter((c) => {
-      const matchText =
-        !q || c.nom.toLowerCase().includes(q) || c.responsable.toLowerCase().includes(q);
-      const matchSt = !st || c.status === st;
-      return matchText && matchSt;
+      const mText = !q || c.nom.toLowerCase().includes(q) || c.responsable.toLowerCase().includes(q);
+      const mSt = !st || c.status === st;
+      return mText && mSt;
     });
   });
 
   readonly filteredEvents = computed(() => {
     const q = this.search().trim().toLowerCase();
     const st = this.eventStatusFilter();
+    const cat = this.eventCategoryFilter();
     return this.events().filter((e) => {
-      const matchText =
-        !q ||
-        e.nom.toLowerCase().includes(q) ||
-        e.lieu.toLowerCase().includes(q) ||
-        this.clubName(e.clubId).toLowerCase().includes(q);
-      const matchSt =
-        !st || (st === 'CANCELLED' ? e.statut === 'CANCELLED' : e.statut !== 'CANCELLED');
-      return matchText && matchSt;
+      const mText = !q || e.nom.toLowerCase().includes(q) || e.lieu.toLowerCase().includes(q) || this.clubName(e.clubId).toLowerCase().includes(q);
+      const mSt = !st || (st === 'CANCELLED' ? e.statut === 'CANCELLED' : e.statut !== 'CANCELLED');
+      const mCat = cat === null || e.categoryId === cat;
+      return mText && mSt && mCat;
     });
   });
 
   readonly filteredVenues = computed(() => {
     const q = this.search().trim().toLowerCase();
-    return !q
-      ? this.venues()
-      : this.venues().filter(
-          (v) =>
-            v.name.toLowerCase().includes(q) ||
-            this.buildingName(v.buildingId).toLowerCase().includes(q)
-        );
+    const vt = this.venueTypeFilter();
+    return this.venues().filter((v) => {
+      const mText = !q || v.name.toLowerCase().includes(q) || this.buildingName(v.buildingId).toLowerCase().includes(q);
+      const mType = !vt || v.type === vt;
+      return mText && mType;
+    });
   });
 
   readonly filteredBuildings = computed(() => {
     const q = this.search().trim().toLowerCase();
-    return !q
-      ? this.buildings()
-      : this.buildings().filter(
-          (b) => b.name.toLowerCase().includes(q) || b.address.toLowerCase().includes(q)
-        );
+    return !q ? this.buildings() : this.buildings().filter((b) => b.name.toLowerCase().includes(q) || b.address.toLowerCase().includes(q));
   });
 
   readonly filteredCategories = computed(() => {
     const q = this.search().trim().toLowerCase();
-    return !q
-      ? this.categories()
-      : this.categories().filter((c) => c.label.toLowerCase().includes(q));
+    return !q ? this.categories() : this.categories().filter((c) => c.label.toLowerCase().includes(q));
   });
 
-  readonly categorySlices = computed<CategorySlice[]>(() => {
-    const evs = this.events();
-    const total = evs.length;
-    if (total === 0) {
-      return [{ label: 'Aucun événement', count: 0, pct: 100, color: '#64748b' }];
+  readonly chartData = computed(() => {
+    const evs = this.events().slice(0, 6);
+    if (evs.length === 0) {
+      return { points: [] as ChartPoint[], regLine: '', regArea: '', capLine: '', capArea: '' };
     }
-    const counts = new Map<string, number>();
-    for (const ev of evs) {
-      const lbl = this.categories().find((c) => c.id === ev.categoryId)?.label ?? 'Autre';
-      counts.set(lbl, (counts.get(lbl) ?? 0) + 1);
-    }
-    return Array.from(counts.entries()).map(([label, count], idx) => ({
-      label,
-      count,
-      pct: Math.round((count / total) * 100),
-      color: CHART_COLORS[idx % CHART_COLORS.length],
-    }));
-  });
-
-  readonly donutBackground = computed(() => {
-    const slices = this.categorySlices();
-    const total = slices.reduce((acc, s) => acc + s.count, 0);
-    if (total === 0) return '#334155';
-    let acc = 0;
-    const stops = slices.map((s) => {
-      const start = (acc / total) * 100;
-      acc += s.count;
-      const end = (acc / total) * 100;
-      return `${s.color} ${start.toFixed(1)}% ${end.toFixed(1)}%`;
+    const items = evs.map((ev) => {
+      const regCount = this.registrations().filter((r) => r.eventId === ev.id && r.status !== 'CANCELLED').length;
+      const capCount = ev.maxParticipants ?? Math.max(20, regCount + 10);
+      return { label: ev.nom.slice(0, 12), regCount, capCount };
     });
-    return `conic-gradient(${stops.join(', ')})`;
+    const maxY = Math.max(10, ...items.map((i) => Math.max(i.regCount, i.capCount)));
+    const n = items.length;
+    const points: ChartPoint[] = items.map((it, i) => {
+      const x = n === 1 ? 340 : 48 + (i * (632 - 48)) / (n - 1);
+      const yReg = 154 - (it.regCount / maxY) * 116;
+      const yCap = 154 - (it.capCount / maxY) * 116;
+      return { x, yReg, yCap, ...it };
+    });
+    const buildCurve = (pts: { x: number; y: number }[]) => {
+      if (pts.length === 1) return `M 80,${pts[0].y} Q 340,${Math.max(26, pts[0].y - 18)} 600,${pts[0].y}`;
+      let d = `M ${pts[0].x},${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const cx = (pts[i].x + pts[i + 1].x) / 2;
+        d += ` C ${cx},${pts[i].y} ${cx},${pts[i + 1].y} ${pts[i + 1].x},${pts[i + 1].y}`;
+      }
+      return d;
+    };
+    const firstX = points.length === 1 ? 80 : points[0].x;
+    const lastX = points.length === 1 ? 600 : points[points.length - 1].x;
+    const regLine = buildCurve(points.map((p) => ({ x: p.x, y: p.yReg })));
+    const capLine = buildCurve(points.map((p) => ({ x: p.x, y: p.yCap })));
+    return {
+      points,
+      regLine,
+      regArea: `${regLine} L ${lastX},158 L ${firstX},158 Z`,
+      capLine,
+      capArea: `${capLine} L ${lastX},158 L ${firstX},158 Z`,
+    };
   });
-
-  readonly barStats = computed<BarStat[]>(() => {
-    const list = this.events().slice(0, 6);
-    if (list.length === 0) return [];
-    const counts = list.map((ev) => ({
-      label: ev.nom,
-      count: this.registrations().filter((r) => r.eventId === ev.id && r.status !== 'CANCELLED')
-        .length,
-    }));
-    const maxCount = Math.max(1, ...counts.map((c) => c.count));
-    return counts.map((c, idx) => ({
-      label: c.label,
-      count: c.count,
-      heightPct: Math.max(14, Math.round((c.count / maxCount) * 82)),
-      alt: idx % 2 === 1,
-    }));
-  });
-
-  readonly venueRows = computed(() =>
-    this.filteredVenues().map((v) => {
-      const bk = this.bookings().find((b) => b.venueId === v.id && b.status === 'CONFIRMED');
-      const ev = bk
-        ? this.events().find((e) => e.id === bk.eventId)
-        : this.events().find((e) => e.venueId === v.id && e.statut !== 'CANCELLED');
-      const regCount = ev
-        ? this.registrations().filter((r) => r.eventId === ev.id && r.status === 'CONFIRMED').length
-        : 0;
-      const pct =
-        v.capacity > 0 && ev ? `${Math.min(100, Math.round((regCount / v.capacity) * 100))}%` : '—';
-      return {
-        id: v.id ?? 0,
-        name: v.name,
-        type: v.type,
-        capacity: v.capacity,
-        eventLabel: ev
-          ? ev.nom
-          : v.status === 'MAINTENANCE'
-            ? 'Maintenance technique'
-            : 'Disponible',
-        occupancy: pct,
-        status: v.status || 'ACTIVE',
-      };
-    })
-  );
 
   readonly buildingForm = this.fb.nonNullable.group({
-    name: ['', Validators.required],
-    address: ['', Validators.required],
-    floors: [1, [Validators.required, Validators.min(1)]],
+    name: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(80)]],
+    address: ['', [Validators.required, notBlankValidator, Validators.minLength(4), Validators.maxLength(160)]],
+    floors: [1, [Validators.required, Validators.min(1), Validators.max(50), Validators.pattern(/^\d+$/)]],
   });
-
   readonly venueForm = this.fb.nonNullable.group({
-    name: ['', Validators.required],
+    name: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(80)]],
     type: ['SALLE', Validators.required],
-    capacity: [30, [Validators.required, Validators.min(1)]],
+    capacity: [30, [Validators.required, Validators.min(1), Validators.max(5000), Validators.pattern(/^\d+$/)]],
     status: ['ACTIVE', Validators.required],
     buildingId: [0, [Validators.required, Validators.min(1)]],
   });
-
   readonly categoryForm = this.fb.nonNullable.group({
-    label: ['', Validators.required],
+    label: ['', [Validators.required, notBlankValidator, Validators.minLength(3), Validators.maxLength(50)]],
   });
 
   ngOnInit(): void {
     this.loadAll();
   }
 
+  initials(): string {
+    const n = this.auth.displayName().trim();
+    return n ? n.slice(0, 2).toUpperCase() : 'AD';
+  }
+
   switchSection(next: AdminSection): void {
     this.section.set(next);
     this.search.set('');
+    this.closeModal();
+    this.confirmDeleteEventId.set(null);
+    this.confirmDeleteVenueId.set(null);
+    this.confirmDeleteBuildingId.set(null);
+    this.confirmDeleteCategoryId.set(null);
+  }
+
+  openCreateVenue(): void {
+    this.editingVenueId.set(null);
+    this.venueForm.reset({ name: '', type: 'SALLE', capacity: 30, status: 'ACTIVE', buildingId: this.buildings()[0]?.id ?? 0 });
+    this.activeModal.set('venue');
+  }
+
+  openCreateBuilding(): void {
+    this.editingBuildingId.set(null);
+    this.buildingForm.reset({ name: '', address: '', floors: 1 });
+    this.activeModal.set('building');
+  }
+
+  openCreateCategory(): void {
+    this.editingCategoryId.set(null);
+    this.categoryForm.reset({ label: '' });
+    this.activeModal.set('category');
+  }
+
+  closeModal(): void {
+    this.activeModal.set(null);
+    this.editingVenueId.set(null);
+    this.editingBuildingId.set(null);
+    this.editingCategoryId.set(null);
   }
 
   sectionLabel(): string {
-    const labels: Record<AdminSection, string> = {
-      overview: "Vue d'ensemble",
+    const map: Record<AdminSection, string> = {
+      overview: 'Événements & Dashboard',
+      events: 'Gestion des Événements',
       clubs: 'Clubs & Validations',
-      events: 'Événements',
       venues: 'Salles & Bâtiments',
       categories: 'Catégories',
+      ml: 'IA & Prédictions ML',
     };
-    return labels[this.section()];
+    return map[this.section()];
+  }
+
+  sectionSubtitle(): string {
+    const map: Record<AdminSection, string> = {
+      overview: 'Vue globale, fréquentation et indicateurs du campus',
+      events: 'Publiez, annulez ou supervisez les événements et inscriptions',
+      clubs: 'Approuvez les demandes associatives et gérez les statuts',
+      venues: 'Administrez les salles, amphithéâtres et bâtiments',
+      categories: 'Organisez les thématiques des activités étudiantes',
+      ml: 'Modèles scikit-learn et prédictions de participation',
+    };
+    return map[this.section()];
+  }
+
+  exportScopeLabel(): string {
+    const sec = this.section();
+    if (sec === 'clubs') return this.clubTab() === 'validations' ? 'Validations' : 'Clubs';
+    if (sec === 'venues') return this.venueTab() === 'venues' ? 'Salles' : 'Bâtiments';
+    if (sec === 'categories') return 'Catégories';
+    if (sec === 'ml') return 'Analytics IA';
+    return 'Événements';
   }
 
   searchPlaceholder(): string {
-    const placeholders: Record<AdminSection, string> = {
-      overview: 'Rechercher une salle...',
+    const map: Record<AdminSection, string> = {
+      overview: 'Rechercher un événement, club...',
+      events: 'Filtrer les événements...',
       clubs: 'Rechercher un club ou responsable...',
-      events: 'Rechercher un événement, lieu, club...',
-      venues: 'Rechercher une salle ou un bâtiment...',
+      venues: 'Rechercher une salle ou bâtiment...',
       categories: 'Rechercher une catégorie...',
+      ml: 'Rechercher...',
     };
-    return placeholders[this.section()];
+    return map[this.section()];
+  }
+
+  isFieldInvalid(form: AbstractControl, field: string): boolean {
+    const c = form.get(field);
+    return !!c && c.invalid && (c.dirty || c.touched);
+  }
+
+  isFieldValid(form: AbstractControl, field: string): boolean {
+    const c = form.get(field);
+    return !!c && c.valid && (c.dirty || c.touched);
+  }
+
+  venueDuplicateError(): boolean {
+    const name = String(this.venueForm.get('name')?.value ?? '').trim().toLowerCase();
+    const bId = Number(this.venueForm.get('buildingId')?.value ?? 0);
+    if (!name || !bId) return false;
+    const editId = this.editingVenueId();
+    return this.venues().some((v) => v.id !== editId && v.buildingId === bId && v.name.trim().toLowerCase() === name);
+  }
+
+  buildingDuplicateError(): boolean {
+    const name = String(this.buildingForm.get('name')?.value ?? '').trim().toLowerCase();
+    if (!name) return false;
+    const editId = this.editingBuildingId();
+    return this.buildings().some((b) => b.id !== editId && b.name.trim().toLowerCase() === name);
+  }
+
+  categoryDuplicateError(): boolean {
+    const label = String(this.categoryForm.get('label')?.value ?? '').trim().toLowerCase();
+    if (!label) return false;
+    const editId = this.editingCategoryId();
+    return this.categories().some((c) => c.id !== editId && c.label.trim().toLowerCase() === label);
+  }
+
+  venueNameError(): string | null {
+    const c = this.venueForm.get('name');
+    if (this.isFieldInvalid(this.venueForm, 'name')) {
+      if (c?.hasError('required') || c?.hasError('blank')) return 'Le nom de la salle est obligatoire.';
+      if (c?.hasError('minlength')) return 'Minimum 2 caractères requis.';
+      if (c?.hasError('maxlength')) return 'Maximum 80 caractères autorisés.';
+    }
+    if ((c?.dirty || c?.touched) && this.venueDuplicateError()) return 'Cette salle existe déjà dans ce bâtiment.';
+    return null;
+  }
+
+  venueCapacityError(): string | null {
+    const c = this.venueForm.get('capacity');
+    if (!this.isFieldInvalid(this.venueForm, 'capacity')) return null;
+    if (c?.hasError('required')) return 'La capacité est obligatoire.';
+    if (c?.hasError('pattern')) return 'Saisissez un nombre entier positif.';
+    if (c?.hasError('min')) return 'Capacité minimale : 1 place.';
+    if (c?.hasError('max')) return 'Capacité maximale : 5000 places.';
+    return null;
+  }
+
+  buildingNameError(): string | null {
+    const c = this.buildingForm.get('name');
+    if (this.isFieldInvalid(this.buildingForm, 'name')) {
+      if (c?.hasError('required') || c?.hasError('blank')) return 'Le nom du bâtiment est obligatoire.';
+      if (c?.hasError('minlength')) return 'Minimum 2 caractères requis.';
+      if (c?.hasError('maxlength')) return 'Maximum 80 caractères autorisés.';
+    }
+    if ((c?.dirty || c?.touched) && this.buildingDuplicateError()) return 'Un bâtiment porte déjà ce nom.';
+    return null;
+  }
+
+  buildingAddressError(): string | null {
+    const c = this.buildingForm.get('address');
+    if (!this.isFieldInvalid(this.buildingForm, 'address')) return null;
+    if (c?.hasError('required') || c?.hasError('blank')) return "L'adresse est obligatoire.";
+    if (c?.hasError('minlength')) return "L'adresse doit contenir au moins 4 caractères.";
+    if (c?.hasError('maxlength')) return 'Maximum 160 caractères autorisés.';
+    return null;
+  }
+
+  buildingFloorsError(): string | null {
+    const c = this.buildingForm.get('floors');
+    if (!this.isFieldInvalid(this.buildingForm, 'floors')) return null;
+    if (c?.hasError('required')) return "Le nombre d'étages est obligatoire.";
+    if (c?.hasError('pattern')) return 'Saisissez un nombre entier valide.';
+    if (c?.hasError('min')) return 'Minimum 1 étage.';
+    if (c?.hasError('max')) return 'Maximum 50 étages.';
+    return null;
+  }
+
+  categoryLabelError(): string | null {
+    const c = this.categoryForm.get('label');
+    if (this.isFieldInvalid(this.categoryForm, 'label')) {
+      if (c?.hasError('required') || c?.hasError('blank')) return 'Le libellé de catégorie est obligatoire.';
+      if (c?.hasError('minlength')) return 'Minimum 3 caractères requis.';
+      if (c?.hasError('maxlength')) return 'Maximum 50 caractères autorisés.';
+    }
+    if ((c?.dirty || c?.touched) && this.categoryDuplicateError()) return 'Cette catégorie existe déjà.';
+    return null;
   }
 
   clubName(clubId?: number | null): string {
     if (!clubId) return '—';
     return this.clubs().find((c) => c.id === clubId)?.nom ?? `Club #${clubId}`;
   }
-
+  clubDescription(clubId: number): string {
+    return this.clubs().find((c) => c.id === clubId)?.description ?? '';
+  }
   clubCategory(clubId: number): string {
     return this.clubs().find((c) => c.id === clubId)?.category ?? 'TECH';
   }
-
   categoryLabel(categoryId?: number | null): string {
     if (!categoryId) return 'Général';
     return this.categories().find((c) => c.id === categoryId)?.label ?? `Cat. #${categoryId}`;
   }
-
   buildingName(buildingId: number): string {
     return this.buildings().find((b) => b.id === buildingId)?.name ?? `Bâtiment #${buildingId}`;
   }
-
   confirmedEventCount(eventId?: number): number {
     if (!eventId) return 0;
-    return this.registrations().filter((r) => r.eventId === eventId && r.status === 'CONFIRMED')
-      .length;
+    return this.registrations().filter((r) => r.eventId === eventId && r.status === 'CONFIRMED').length;
   }
-
+  eventFillPct(ev: EventModel): number {
+    const max = ev.maxParticipants;
+    if (!max || max <= 0) return 20;
+    return Math.min(100, Math.round((this.confirmedEventCount(ev.id) / max) * 100));
+  }
   countEventsInCategory(catId?: number): number {
     if (!catId) return 0;
     return this.events().filter((e) => e.categoryId === catId).length;
+  }
+  countVenuesInBuilding(buildingId?: number): number {
+    if (!buildingId) return 0;
+    return this.venues().filter((v) => v.buildingId === buildingId).length;
+  }
+
+  exportCsv(): void {
+    const sec = this.section();
+    let filename = 'campusevents-export.csv';
+    let rows: string[][] = [];
+
+    if (sec === 'clubs') {
+      if (this.clubTab() === 'validations') {
+        filename = 'campusevents-validations-clubs.csv';
+        rows = [
+          ['Club', 'Categorie', 'Soumis par', 'Decision', 'Commentaire'],
+          ...this.orderedValidations().map((v) => [
+            this.clubName(v.clubId),
+            this.clubCategory(v.clubId),
+            v.submittedBy ?? '',
+            v.decision ?? 'PENDING',
+            v.comment ?? '',
+          ]),
+        ];
+      } else {
+        filename = 'campusevents-clubs.csv';
+        rows = [
+          ['ID', 'Nom', 'Categorie', 'Responsable', 'Description', 'Statut'],
+          ...this.filteredClubs().map((c) => [
+            String(c.id ?? ''),
+            c.nom,
+            c.category,
+            c.responsable,
+            c.description ?? '',
+            c.status ?? 'ACTIVE',
+          ]),
+        ];
+      }
+    } else if (sec === 'venues') {
+      if (this.venueTab() === 'buildings') {
+        filename = 'campusevents-batiments.csv';
+        rows = [
+          ['ID', 'Nom', 'Adresse', 'Etages', 'Nombre Salles'],
+          ...this.filteredBuildings().map((b) => [
+            String(b.id ?? ''),
+            b.name,
+            b.address,
+            String(b.floors),
+            String(this.countVenuesInBuilding(b.id)),
+          ]),
+        ];
+      } else {
+        filename = 'campusevents-salles.csv';
+        rows = [
+          ['ID', 'Nom', 'Type', 'Capacite', 'Batiment', 'Statut'],
+          ...this.filteredVenues().map((v) => [
+            String(v.id ?? ''),
+            v.name,
+            v.type,
+            String(v.capacity),
+            this.buildingName(v.buildingId),
+            v.status ?? 'ACTIVE',
+          ]),
+        ];
+      }
+    } else if (sec === 'categories') {
+      filename = 'campusevents-categories.csv';
+      rows = [
+        ['ID', 'Libelle', 'Evenements associes'],
+        ...this.filteredCategories().map((cat) => [
+          String(cat.id ?? ''),
+          cat.label,
+          String(this.countEventsInCategory(cat.id)),
+        ]),
+      ];
+    } else if (sec === 'ml') {
+      filename = 'campusevents-ia-frequentation.csv';
+      rows = [
+        ['Evenement', 'Date', 'Inscrits', 'Capacite', 'Taux (%)'],
+        ...this.events().map((e) => [
+          e.nom,
+          e.date,
+          String(this.confirmedEventCount(e.id)),
+          String(e.maxParticipants ?? ''),
+          String(this.eventFillPct(e)),
+        ]),
+      ];
+    } else {
+      filename = sec === 'overview' ? 'campusevents-overview.csv' : 'campusevents-evenements.csv';
+      rows = [
+        ['ID', 'Nom', 'Categorie', 'Date', 'Lieu', 'Club', 'Inscrits', 'Capacite', 'Statut'],
+        ...this.filteredEvents().map((e) => [
+          String(e.id ?? ''),
+          e.nom,
+          this.categoryLabel(e.categoryId),
+          e.date,
+          e.lieu,
+          this.clubName(e.clubId),
+          String(this.confirmedEventCount(e.id)),
+          String(e.maxParticipants ?? ''),
+          e.statut ?? 'OUVERT',
+        ]),
+      ];
+    }
+
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.notifications.success(`Export "${filename}" téléchargé (${rows.length - 1} ligne(s)).`);
   }
 
   loadAll(): void {
@@ -945,9 +1520,6 @@ export class AdminDashboardComponent implements OnInit {
         this.venues.set(res.venues);
         this.bookings.set(res.bookings);
         this.registrations.set(res.registrations);
-        if (res.buildings.length > 0 && res.buildings[0].id && !this.venueForm.value.buildingId) {
-          this.venueForm.patchValue({ buildingId: res.buildings[0].id });
-        }
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
@@ -969,12 +1541,10 @@ export class AdminDashboardComponent implements OnInit {
   rejectValidation(vr: ValidationRequest): void {
     if (!vr.id) return;
     const adminId = this.auth.currentUser()?.id ?? 'admin';
-    this.clubService
-      .rejectValidation(vr.id, adminId, 'Demande refusée par administration')
-      .subscribe(() => {
-        this.notifications.warning('Demande rejetée.');
-        this.loadAll();
-      });
+    this.clubService.rejectValidation(vr.id, adminId, 'Demande refusée par administration').subscribe(() => {
+      this.notifications.warning('Demande rejetée.');
+      this.loadAll();
+    });
   }
 
   validateClub(id: number): void {
@@ -983,61 +1553,71 @@ export class AdminDashboardComponent implements OnInit {
       this.loadAll();
     });
   }
-
   suspendClub(id: number): void {
     this.clubService.suspendClub(id).subscribe(() => {
       this.notifications.warning('Club suspendu.');
       this.loadAll();
     });
   }
-
   publishEvent(id: number): void {
     this.eventService.publishEvent(id).subscribe(() => {
       this.notifications.success('Événement publié.');
       this.loadAll();
     });
   }
-
   cancelEvent(id: number): void {
     this.eventService.cancelEvent(id).subscribe(() => {
       this.notifications.warning('Événement annulé.');
       this.loadAll();
     });
   }
-
   deleteEvent(id: number): void {
-    this.eventService.deleteEvent(id).subscribe(() => {
-      this.notifications.success('Événement supprimé.');
-      this.loadAll();
+    this.confirmDeleteEventId.set(null);
+    this.eventService.deleteEvent(id).subscribe({
+      next: () => {
+        this.notifications.success('Événement supprimé.');
+        this.loadAll();
+      },
+      error: () => this.notifications.warning('Impossible de supprimer cet événement (vérifiez les inscriptions associées).'),
     });
   }
 
   saveBuilding(): void {
-    if (this.buildingForm.invalid) return;
-    const val = this.buildingForm.getRawValue();
+    this.buildingForm.markAllAsTouched();
+    if (this.buildingForm.invalid) {
+      this.notifications.warning('Veuillez corriger les champs du bâtiment.');
+      return;
+    }
+    if (this.buildingDuplicateError()) {
+      this.notifications.warning('Un bâtiment portant ce nom existe déjà.');
+      return;
+    }
+    const raw = this.buildingForm.getRawValue();
+    const payload = { ...raw, name: raw.name.trim(), address: raw.address.trim() };
     const id = this.editingBuildingId();
-    const obs = id
-      ? this.venueService.updateBuilding(id, val)
-      : this.venueService.createBuilding(val);
-    obs.subscribe(() => {
-      this.notifications.success(id ? 'Bâtiment modifié.' : 'Bâtiment ajouté.');
-      this.cancelEditBuilding();
-      this.loadAll();
+    this.saving.set(true);
+    (id ? this.venueService.updateBuilding(id, payload) : this.venueService.createBuilding(payload)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.notifications.success(id ? 'Bâtiment modifié avec succès.' : 'Bâtiment ajouté avec succès.');
+        this.closeModal();
+        this.loadAll();
+      },
+      error: () => this.saving.set(false),
     });
   }
-
   editBuilding(b: Building): void {
     if (!b.id) return;
     this.editingBuildingId.set(b.id);
-    this.buildingForm.patchValue({ name: b.name, address: b.address, floors: b.floors });
+    this.buildingForm.reset({ name: b.name, address: b.address, floors: b.floors });
+    this.activeModal.set('building');
   }
-
-  cancelEditBuilding(): void {
-    this.editingBuildingId.set(null);
-    this.buildingForm.reset({ name: '', address: '', floors: 1 });
-  }
-
   deleteBuilding(id: number): void {
+    this.confirmDeleteBuildingId.set(null);
+    if (this.countVenuesInBuilding(id) > 0) {
+      this.notifications.warning('Suppression impossible : ce bâtiment contient encore des salles.');
+      return;
+    }
     this.venueService.deleteBuilding(id).subscribe(() => {
       this.notifications.success('Bâtiment supprimé.');
       this.loadAll();
@@ -1045,74 +1625,82 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   saveVenue(): void {
-    if (this.venueForm.invalid) return;
-    const val = this.venueForm.getRawValue();
+    this.venueForm.markAllAsTouched();
+    if (this.venueForm.invalid) {
+      this.notifications.warning('Veuillez corriger les erreurs du formulaire salle.');
+      return;
+    }
+    if (this.venueDuplicateError()) {
+      this.notifications.warning('Une salle portant ce nom existe déjà dans ce bâtiment.');
+      return;
+    }
+    const raw = this.venueForm.getRawValue();
+    const payload = { ...raw, name: raw.name.trim() };
     const id = this.editingVenueId();
-    const obs = id ? this.venueService.updateVenue(id, val) : this.venueService.createVenue(val);
-    obs.subscribe(() => {
-      this.notifications.success(id ? 'Salle modifiée.' : 'Salle ajoutée.');
-      this.cancelEditVenue();
-      this.loadAll();
+    this.saving.set(true);
+    (id ? this.venueService.updateVenue(id, payload) : this.venueService.createVenue(payload)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.notifications.success(id ? 'Salle modifiée avec succès.' : 'Salle ajoutée avec succès.');
+        this.closeModal();
+        this.loadAll();
+      },
+      error: () => this.saving.set(false),
     });
   }
-
   editVenue(v: Venue): void {
     if (!v.id) return;
     this.editingVenueId.set(v.id);
-    this.venueForm.patchValue({
-      name: v.name,
-      type: v.type,
-      capacity: v.capacity,
-      status: v.status ?? 'ACTIVE',
-      buildingId: v.buildingId,
-    });
+    this.venueForm.reset({ name: v.name, type: v.type, capacity: v.capacity, status: v.status ?? 'ACTIVE', buildingId: v.buildingId });
+    this.activeModal.set('venue');
   }
-
-  cancelEditVenue(): void {
-    this.editingVenueId.set(null);
-    const defaultBuilding = this.buildings()[0]?.id ?? 0;
-    this.venueForm.patchValue({
-      name: '',
-      type: 'SALLE',
-      capacity: 30,
-      status: 'ACTIVE',
-      buildingId: defaultBuilding,
-    });
-  }
-
   deleteVenue(id: number): void {
-    this.venueService.deleteVenue(id).subscribe(() => {
-      this.notifications.success('Salle supprimée.');
-      this.loadAll();
+    this.confirmDeleteVenueId.set(null);
+    this.venueService.deleteVenue(id).subscribe({
+      next: () => {
+        this.notifications.success('Salle supprimée.');
+        this.loadAll();
+      },
+      error: () => this.notifications.warning('Suppression impossible : cette salle est liée à des réservations.'),
     });
   }
 
   saveCategory(): void {
-    if (this.categoryForm.invalid) return;
-    const val = this.categoryForm.getRawValue();
+    this.categoryForm.markAllAsTouched();
+    if (this.categoryForm.invalid) {
+      this.notifications.warning('Veuillez saisir un libellé de catégorie valide.');
+      return;
+    }
+    if (this.categoryDuplicateError()) {
+      this.notifications.warning('Cette catégorie existe déjà.');
+      return;
+    }
+    const raw = this.categoryForm.getRawValue();
+    const payload = { label: raw.label.trim() };
     const id = this.editingCategoryId();
-    const obs = id
-      ? this.eventService.updateCategory(id, val)
-      : this.eventService.createCategory(val);
-    obs.subscribe(() => {
-      this.notifications.success(id ? 'Catégorie modifiée.' : 'Catégorie créée.');
-      this.cancelEditCategory();
-      this.loadAll();
+    this.saving.set(true);
+    (id ? this.eventService.updateCategory(id, payload) : this.eventService.createCategory(payload)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.notifications.success(id ? 'Catégorie modifiée avec succès.' : 'Catégorie créée avec succès.');
+        this.closeModal();
+        this.loadAll();
+      },
+      error: () => this.saving.set(false),
     });
   }
-
   editCategory(cat: Category): void {
     if (!cat.id) return;
     this.editingCategoryId.set(cat.id);
-    this.categoryForm.patchValue({ label: cat.label });
+    this.categoryForm.reset({ label: cat.label });
+    this.activeModal.set('category');
   }
-
-  cancelEditCategory(): void {
-    this.editingCategoryId.set(null);
-    this.categoryForm.reset({ label: '' });
-  }
-
   deleteCategory(id: number): void {
+    this.confirmDeleteCategoryId.set(null);
+    if (this.countEventsInCategory(id) > 0) {
+      this.notifications.warning('Suppression refusée : cette catégorie est encore utilisée par des événements.');
+      return;
+    }
     this.eventService.deleteCategory(id).subscribe(() => {
       this.notifications.success('Catégorie supprimée.');
       this.loadAll();

@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Building, Venue } from '../../../core/models/venue.model';
@@ -10,7 +11,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 @Component({
   selector: 'app-venues-list',
   standalone: true,
-  imports: [FormsModule, PageLoaderComponent, StatusBadgeComponent],
+  imports: [FormsModule, RouterLink, PageLoaderComponent, StatusBadgeComponent],
   template: `
     <div class="page-container">
       <div class="page-header">
@@ -119,7 +120,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       } @else {
         <div [class]="viewMode() === 'grid' ? 'cards-grid' : 'list-stack'">
           @for (v of filteredVenues(); track v.id) {
-            <article class="ce-card venue-card" [class.list-row]="viewMode() === 'list'">
+            <a class="ce-card venue-card" [class.list-row]="viewMode() === 'list'" [routerLink]="['/venues', v.id]">
               <div class="venue-top">
                 <span class="type-pill"><i [class]="typeIcon(v.type)"></i> {{ v.type }}</span>
                 <app-status-badge [status]="v.status || 'ACTIVE'" />
@@ -128,10 +129,13 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               <div class="meta-line">
                 <i class="fa-solid fa-building"></i> {{ buildingName(v.buildingId) }}
               </div>
-              <div class="meta-line cap">
-                <i class="fa-solid fa-users"></i> Capacité : <strong>{{ v.capacity }} places</strong>
+              <div class="venue-foot">
+                <span class="meta-line cap">
+                  <i class="fa-solid fa-users"></i> Capacité : <strong>{{ v.capacity }} places</strong>
+                </span>
+                <span class="detail-hint">Voir détails <i class="fa-solid fa-arrow-right"></i></span>
               </div>
-            </article>
+            </a>
           }
         </div>
       }
@@ -140,7 +144,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
   styles: [
     `
       .list-stack { display: flex; flex-direction: column; gap: 14px; }
-      .venue-card { padding: 20px; display: flex; flex-direction: column; gap: 8px; transition: transform 0.2s ease, border-color 0.2s ease; }
+      .venue-card { padding: 20px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; cursor: pointer; transition: transform 0.2s ease, border-color 0.2s ease; }
       .venue-card:hover { transform: translateY(-2px); border-color: var(--ce-border-glow); }
       .venue-card.list-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
       .venue-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -149,6 +153,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       .meta-line { display: flex; align-items: center; gap: 6px; color: var(--ce-ink-soft); font-size: 0.86rem; }
       .meta-line i { width: 18px; text-align: center; color: #c084fc; }
       .meta-line.cap i { color: #fb923c; }
+      .venue-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+      .detail-hint { font-size: 0.8rem; font-weight: 600; color: #c084fc; display: inline-flex; align-items: center; gap: 5px; }
     `,
   ],
 })

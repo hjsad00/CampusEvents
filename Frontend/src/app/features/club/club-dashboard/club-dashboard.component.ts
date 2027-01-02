@@ -10,9 +10,8 @@ import {
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatMenuModule } from '@angular/material/menu';
+import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -30,7 +29,25 @@ import { VenueService } from '../../../core/services/venue.service';
 import { PageLoaderComponent } from '../../../shared/components/page-loader.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
-type ClubSection = 'overview' | 'clubs' | 'events' | 'bookings' | 'scanner';
+type ClubSection = 'overview' | 'events' | 'clubs' | 'bookings' | 'scanner';
+type ClubModalKind = 'event' | 'club' | 'member' | 'booking' | 'registrations' | null;
+
+interface ChartPoint {
+  x: number;
+  yReg: number;
+  yCap: number;
+  label: string;
+  regCount: number;
+  capCount: number;
+}
+
+function notBlankValidator(control: AbstractControl): ValidationErrors | null {
+  const val = String(control.value ?? '');
+  if (val.length > 0 && val.trim().length === 0) {
+    return { blank: true };
+  }
+  return null;
+}
 
 function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
   const start = group.get('startDate')?.value as string | null;
@@ -48,570 +65,1211 @@ function dateRangeValidator(group: AbstractControl): ValidationErrors | null {
     DatePipe,
     FormsModule,
     ReactiveFormsModule,
+    RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
+    MatMenuModule,
     MatDividerModule,
     PageLoaderComponent,
     StatusBadgeComponent,
   ],
   template: `
-    <div class="dashboard-shell">
-      <aside class="dashboard-sidebar">
-        <div class="sidebar-brand">
-          <img src="images/campus-logo.png" alt="Logo" />
-          <div>
-            <strong>CAMPUS</strong>
-            <div class="sub-logo">EVENTS</div>
-          </div>
-        </div>
+    <div class="adm-shell">
+      <!-- DEDICATED ESPACE CLUB TOPBAR -->
+      <header class="adm-topbar">
+        <div class="adm-top-left">
+          <a routerLink="/club" (click)="switchSection('overview')" class="adm-brand" title="Espace Club">
+            <img src="images/campus-logo.png" alt="Logo CampusEvents" />
+            <span class="ce-gradient-text">CAMPUS EVENTS</span>
+            <span class="clb-role-chip">Espace Club</span>
+          </a>
 
-        <button class="sidebar-item" [class.active]="section() === 'overview'" (click)="section.set('overview')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-house"></i> Tableau de bord</span>
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'events'" (click)="section.set('events')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-calendar-days"></i> Mes événements</span>
-          <span class="sidebar-count">{{ events().length }}</span>
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'clubs'" (click)="section.set('clubs')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-users"></i> Membres & Clubs</span>
-          <span class="sidebar-count">{{ clubs().length }}</span>
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'bookings'" (click)="section.set('bookings')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-door-open"></i> Salles réservées</span>
-        </button>
-        <button class="sidebar-item" [class.active]="section() === 'scanner'" (click)="section.set('scanner')">
-          <span class="sidebar-item-left"><i class="fa-solid fa-ticket"></i> Billetterie & Scan</span>
-        </button>
-
-        <div class="sidebar-bottom">
-          <div class="club-user-box">
-            <span class="avatar-circle">{{ initials() }}</span>
-            <div>
-              <strong>{{ clubs()[0]?.nom || 'Mon Club' }}</strong>
-              <small>{{ auth.displayName() }}</small>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <main class="dash-main">
-        <div class="club-topbar">
-          <div class="breadcrumb-sm">Club Manager › {{ sectionTitle() }}</div>
-          <div class="top-search-pill">
+          <div class="adm-search">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input
               type="text"
               [ngModel]="search()"
               (ngModelChange)="search.set($event)"
-              placeholder="Rechercher un événement, membre..."
+              [placeholder]="searchPlaceholder()"
             />
-          </div>
-          <div class="admin-profile">
-            <span class="avatar-circle">{{ initials() }}</span>
-            <div>
-              <strong>{{ auth.displayName() }}</strong>
-              <small>Responsable</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="dash-top">
-          <h1>Bonjour, {{ auth.displayName() }} <i class="fa-solid fa-hand-sparkles" style="color: #fbbf24"></i></h1>
-          <button mat-flat-button class="ce-btn-gradient" (click)="section.set('events')">
-            + Créer un événement
-          </button>
-        </div>
-
-        @if (loading()) {
-          <app-page-loader label="Chargement de l'espace club..." />
-        } @else {
-          @if (section() === 'overview') {
-            <div class="stats-grid">
-              <div class="stat-card kpi-flex">
-                <div>
-                  <div class="stat-label">Inscriptions</div>
-                  <div class="stat-value">{{ totalRegistrations() }}</div>
-                  <div class="stat-trend">↗ Confirmées : {{ confirmedRegistrations() }}</div>
-                </div>
-                <svg class="spark" viewBox="0 0 70 32" aria-hidden="true">
-                  <path d="M2 26 Q 18 14, 34 18 T 68 6" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" />
-                </svg>
-              </div>
-              <div class="stat-card">
-                <div class="stat-label">Événements actifs</div>
-                <div class="stat-value">{{ activeEventsCount() }}</div>
-                <div class="stat-trend">Sur {{ events().length }} créés</div>
-              </div>
-              <div class="stat-card kpi-flex">
-                <div>
-                  <div class="stat-label">Taux de remplissage</div>
-                  <div class="stat-value">{{ avgFillRate() }} %</div>
-                </div>
-                <div class="donut-mini" [style.--pct]="avgFillRate()"></div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-label">Note moyenne</div>
-                <div class="stat-value">{{ avgFeedbackScore() }} <small style="font-size: 1rem">/ 5</small></div>
-                <div class="stars-row">
-                  <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-                  <span class="muted">({{ feedbacks().length }} avis)</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="overview-grid">
-              <div class="ce-card panel">
-                <div class="panel-head">
-                  <h3>Évolution des inscriptions par événement</h3>
-                  <span class="pill-tag">Temps réel</span>
-                </div>
-                <svg class="area-svg" viewBox="0 0 460 155" preserveAspectRatio="none" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="clubGrad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stop-color="#f7941d" />
-                      <stop offset="55%" stop-color="#c21875" />
-                      <stop offset="100%" stop-color="#2563eb" />
-                    </linearGradient>
-                    <linearGradient id="clubFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="rgba(194, 24, 117, 0.25)" />
-                      <stop offset="100%" stop-color="rgba(194, 24, 117, 0)" />
-                    </linearGradient>
-                  </defs>
-                  <path [attr.d]="curveFillPath()" fill="url(#clubFill)" />
-                  <path [attr.d]="curveLinePath()" fill="none" stroke="url(#clubGrad)" stroke-width="3.5" stroke-linecap="round" />
-                </svg>
-                <div class="curve-labels">
-                  @for (ev of events().slice(0, 5); track ev.id) {
-                    <span>{{ ev.nom }}</span>
-                  }
-                </div>
-              </div>
-
-              <div class="ce-card scanner-cta">
-                <div class="qr-grad-icon"><i class="fa-solid fa-qrcode"></i></div>
-                <h3>Scanner un billet • Entrée rapide</h3>
-                <p>Validez les codes billets (<code>TKT-...</code>) ou payloads QR à l'entrée.</p>
-                <button mat-flat-button class="ce-btn-gradient" (click)="section.set('scanner')">
-                  Lancer le scanner
-                </button>
-                <div class="muted">{{ usedTicketsCount() }} billet(s) déjà validé(s)</div>
-              </div>
-            </div>
-
-            <div class="ce-card panel" style="margin-top: 20px">
-              <div class="panel-head">
-                <h3>Événements à venir</h3>
-                <button mat-button (click)="section.set('events')">Voir tout →</button>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Événement</th>
-                      <th>Date</th>
-                      <th>Lieu</th>
-                      <th>Inscriptions</th>
-                      <th>Statut</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (ev of filteredEvents(); track ev.id) {
-                      <tr>
-                        <td><strong>{{ ev.nom }}</strong></td>
-                        <td>{{ ev.date }}</td>
-                        <td>{{ ev.lieu }}</td>
-                        <td>{{ eventRegCount(ev.id) }} / {{ ev.maxParticipants ?? '∞' }} places</td>
-                        <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
-                        <td class="btn-row">
-                          <button mat-icon-button class="ce-fa-icon-btn" color="primary" (click)="section.set('events'); editEvent(ev)"><i class="fa-solid fa-pen"></i></button>
-                          <button mat-stroked-button (click)="section.set('events'); loadRegistrations(ev.id!)">Inscrits</button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          }
-
-          @if (section() === 'clubs') {
-            <div class="two-cols">
-              <div class="ce-card panel">
-                <h3>{{ editingClubId() ? 'Modifier le club' : 'Créer un club' }}</h3>
-                <form [formGroup]="clubForm" (ngSubmit)="saveClub()" class="stack-form">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Nom du club</mat-label>
-                    <input matInput formControlName="nom" />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Responsable</mat-label>
-                    <input matInput formControlName="responsable" />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Catégorie</mat-label>
-                    <mat-select formControlName="category">
-                      <mat-option value="TECH">TECH</mat-option>
-                      <mat-option value="SPORT">SPORT</mat-option>
-                      <mat-option value="CULTURE">CULTURE</mat-option>
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Description</mat-label>
-                    <textarea matInput rows="3" formControlName="description"></textarea>
-                  </mat-form-field>
-                  <div class="btn-row">
-                    <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="clubForm.invalid">
-                      {{ editingClubId() ? 'Mettre à jour' : 'Créer & soumettre' }}
-                    </button>
-                    @if (editingClubId()) {
-                      <button mat-button type="button" (click)="resetClubForm()">Annuler</button>
-                    }
-                  </div>
-                </form>
-              </div>
-
-              <div class="ce-card panel">
-                <h3>Liste des clubs ({{ clubs().length }})</h3>
-                @for (c of clubs(); track c.id) {
-                  <div class="list-row">
-                    <div>
-                      <strong>{{ c.nom }}</strong> ({{ c.category }})
-                      <div class="muted">Resp. {{ c.responsable }}</div>
-                    </div>
-                    <div class="btn-row">
-                      <app-status-badge [status]="c.status || 'ACTIVE'" />
-                      <button mat-icon-button class="ce-fa-icon-btn" color="primary" (click)="editClub(c)"><i class="fa-solid fa-pen"></i></button>
-                      <button mat-stroked-button (click)="selectClubMembers(c.id!)">Membres</button>
-                    </div>
-                  </div>
-                  <mat-divider />
-                }
-              </div>
-            </div>
-
-            <div class="ce-card panel" style="margin-top: 20px">
-              <h3>Gestion des membres @if (selectedClubId()) { (Club #{{ selectedClubId() }}) }</h3>
-              <form [formGroup]="memberForm" (ngSubmit)="addMember()" class="form-grid">
-                <mat-form-field appearance="outline">
-                  <mat-label>Club</mat-label>
-                  <mat-select formControlName="clubId" (selectionChange)="selectClubMembers($event.value)">
-                    @for (c of clubs(); track c.id) {
-                      <mat-option [value]="c.id">{{ c.nom }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Identifiant utilisateur</mat-label>
-                  <input matInput formControlName="userId" placeholder="ex: student-3" />
-                </mat-form-field>
-                <mat-form-field appearance="outline">
-                  <mat-label>Rôle</mat-label>
-                  <mat-select formControlName="role">
-                    <mat-option value="MEMBER">MEMBER</mat-option>
-                    <mat-option value="MANAGER">MANAGER</mat-option>
-                  </mat-select>
-                </mat-form-field>
-                <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="memberForm.invalid" style="height: 54px">
-                  Ajouter membre
-                </button>
-              </form>
-              @for (m of memberships(); track m.id) {
-                <div class="list-row">
-                  <span><strong>{{ m.userId }}</strong> — {{ m.role }}</span>
-                  <button mat-icon-button class="ce-fa-icon-btn" color="warn" (click)="deleteMember(m.id!)"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              }
-            </div>
-          }
-
-          @if (section() === 'events') {
-            <div class="two-cols">
-              <div class="ce-card panel">
-                <h3>{{ editingEventId() ? 'Modifier un événement' : 'Créer un événement' }}</h3>
-                <form [formGroup]="eventForm" (ngSubmit)="saveEvent()" class="stack-form">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Nom de l'événement</mat-label>
-                    <input matInput formControlName="nom" />
-                  </mat-form-field>
-                  <div class="form-grid">
-                    <mat-form-field appearance="outline">
-                      <mat-label>Date</mat-label>
-                      <input matInput type="date" formControlName="date" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline">
-                      <mat-label>Capacité max</mat-label>
-                      <input matInput type="number" formControlName="maxParticipants" />
-                    </mat-form-field>
-                  </div>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Lieu</mat-label>
-                    <input matInput formControlName="lieu" />
-                  </mat-form-field>
-                  <div class="form-grid">
-                    <mat-form-field appearance="outline">
-                      <mat-label>Club</mat-label>
-                      <mat-select formControlName="clubId">
-                        @for (c of clubs(); track c.id) {
-                          <mat-option [value]="c.id">{{ c.nom }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline">
-                      <mat-label>Catégorie</mat-label>
-                      <mat-select formControlName="categoryId">
-                        @for (cat of categories(); track cat.id) {
-                          <mat-option [value]="cat.id">{{ cat.label }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Salle associée (optionnel)</mat-label>
-                    <mat-select formControlName="venueId">
-                      <mat-option [value]="null">Aucune</mat-option>
-                      @for (v of venues(); track v.id) {
-                        <mat-option [value]="v.id">{{ v.name }} ({{ v.capacity }} pl.)</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Description</mat-label>
-                    <textarea matInput rows="2" formControlName="description"></textarea>
-                  </mat-form-field>
-                  <div class="btn-row">
-                    <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="eventForm.invalid">
-                      {{ editingEventId() ? 'Mettre à jour' : 'Créer événement' }}
-                    </button>
-                    @if (editingEventId()) {
-                      <button mat-button type="button" (click)="resetEventForm()">Annuler</button>
-                    }
-                  </div>
-                </form>
-              </div>
-
-              <div class="ce-card panel">
-                <h3>Événements ({{ filteredEvents().length }})</h3>
-                @for (ev of filteredEvents(); track ev.id) {
-                  <div class="list-row">
-                    <div>
-                      <strong>{{ ev.nom }}</strong>
-                      <div class="muted">{{ ev.date }} • {{ ev.lieu }}</div>
-                    </div>
-                    <div class="btn-row">
-                      <app-status-badge [status]="ev.statut || 'OUVERT'" />
-                      <button mat-icon-button class="ce-fa-icon-btn" color="primary" (click)="editEvent(ev)"><i class="fa-solid fa-pen"></i></button>
-                      <button mat-button (click)="publishEvent(ev.id!)">Publier</button>
-                      <button mat-button color="warn" (click)="cancelEvent(ev.id!)">Annuler</button>
-                      <button mat-stroked-button (click)="loadRegistrations(ev.id!)">Inscrits</button>
-                    </div>
-                  </div>
-                  <mat-divider />
-                }
-              </div>
-            </div>
-
-            @if (selectedEventId() !== null) {
-              <div class="ce-card panel" style="margin-top: 20px">
-                <h3>Inscrits à l'événement #{{ selectedEventId() }}</h3>
-                @if (eventRegistrations().length === 0) {
-                  <p class="muted">Aucun inscrit pour cet événement.</p>
-                } @else {
-                  @for (r of eventRegistrations(); track r.id) {
-                    <div class="list-row">
-                      <span><strong>{{ r.userId }}</strong> @if (r.position) { (Position #{{ r.position }}) }</span>
-                      <div class="btn-row">
-                        <app-status-badge [status]="r.status || 'CONFIRMED'" />
-                        @if (r.status === 'WAITLISTED' && r.id) {
-                          <button mat-flat-button class="ce-btn-gradient" (click)="promote(r.id)">Promouvoir</button>
-                        }
-                      </div>
-                    </div>
-                    <mat-divider />
-                  }
-                }
-              </div>
+            @if (search()) {
+              <button type="button" class="ce-clear-btn" (click)="search.set('')" aria-label="Effacer">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
             }
-          }
+          </div>
+        </div>
 
-          @if (section() === 'bookings') {
-            <div class="two-cols">
-              <div class="ce-card panel">
-                <h3>Nouvelle réservation de salle</h3>
-                <form [formGroup]="bookingForm" (ngSubmit)="createBooking()" class="stack-form">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Bâtiment</mat-label>
-                    <mat-select formControlName="buildingId" (selectionChange)="onBuildingChange($event.value)">
-                      @for (b of buildings(); track b.id) {
-                        <mat-option [value]="b.id">{{ b.name }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <mat-form-field appearance="outline">
-                    <mat-label>Salle</mat-label>
-                    <mat-select formControlName="venueId">
-                      @for (v of filteredVenuesForBooking(); track v.id) {
-                        <mat-option [value]="v.id">{{ v.name }} ({{ v.type }}, {{ v.capacity }} pl.)</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                  <div class="form-grid">
-                    <mat-form-field appearance="outline">
-                      <mat-label>Événement</mat-label>
-                      <mat-select formControlName="eventId">
-                        @for (ev of events(); track ev.id) {
-                          <mat-option [value]="ev.id">{{ ev.nom }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                    <mat-form-field appearance="outline">
-                      <mat-label>Club</mat-label>
-                      <mat-select formControlName="clubId">
-                        @for (c of clubs(); track c.id) {
-                          <mat-option [value]="c.id">{{ c.nom }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                  <div class="form-grid">
-                    <mat-form-field appearance="outline">
-                      <mat-label>Début</mat-label>
-                      <input matInput type="datetime-local" formControlName="startDate" />
-                    </mat-form-field>
-                    <mat-form-field appearance="outline">
-                      <mat-label>Fin</mat-label>
-                      <input matInput type="datetime-local" formControlName="endDate" />
-                    </mat-form-field>
-                  </div>
-                  @if (bookingForm.hasError('dateOrder')) {
-                    <p class="err-txt">La date de fin doit être postérieure à la date de début.</p>
-                  }
-                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="bookingForm.invalid">
-                    Confirmer la réservation
-                  </button>
-                </form>
+        <div class="adm-top-right">
+          <a routerLink="/" class="adm-glass-btn clb-site-link">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Site Campus</span>
+          </a>
+
+          <button type="button" class="adm-cta-btn" (click)="openCreateEvent()">
+            <i class="fa-solid fa-plus"></i>
+            <span>Nouvel Événement</span>
+          </button>
+
+          <button
+            type="button"
+            class="adm-icon-btn"
+            title="Liste d'attente & billets valides"
+            (click)="switchSection('events')"
+          >
+            <i class="fa-regular fa-bell"></i>
+            @if (waitlistedCount() > 0) {
+              <span class="notif-dot">{{ waitlistedCount() }}</span>
+            }
+          </button>
+
+          <button type="button" class="adm-profile-btn" [matMenuTriggerFor]="clubMenu">
+            <span class="adm-avatar">
+              {{ initials() }}
+              <span class="online-dot"></span>
+            </span>
+            <span class="adm-name">{{ auth.displayName() }}</span>
+            <i class="fa-solid fa-chevron-down caret"></i>
+          </button>
+
+          <mat-menu #clubMenu="matMenu" xPosition="before">
+            <a mat-menu-item routerLink="/profile">
+              <i class="fa-solid fa-id-badge menu-ic"></i>
+              <span>Mon profil</span>
+            </a>
+            <a mat-menu-item routerLink="/">
+              <i class="fa-solid fa-house menu-ic"></i>
+              <span>Retour à l'accueil</span>
+            </a>
+            <button mat-menu-item (click)="loadData()">
+              <i class="fa-solid fa-rotate menu-ic"></i>
+              <span>Actualiser les données</span>
+            </button>
+            <mat-divider />
+            <button mat-menu-item (click)="auth.logout()">
+              <i class="fa-solid fa-right-from-bracket menu-ic"></i>
+              <span>Se déconnecter</span>
+            </button>
+          </mat-menu>
+        </div>
+      </header>
+
+      <div class="adm-body">
+        <!-- FIXED GLASS SIDEBAR -->
+        <aside class="adm-sidebar">
+          <nav class="adm-nav" aria-label="Navigation Espace Club">
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'overview'" (click)="switchSection('overview')">
+              <i class="fa-solid fa-table-cells-large"></i>
+              <span>Tableau de bord</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'events'" (click)="switchSection('events')">
+              <i class="fa-regular fa-calendar"></i>
+              <span>Mes événements</span>
+              <span class="nav-cnt">{{ events().length }}</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'clubs'" (click)="switchSection('clubs')">
+              <i class="fa-solid fa-users"></i>
+              <span>Clubs &amp; Membres</span>
+              <span class="nav-cnt">{{ clubs().length }}</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'bookings'" (click)="switchSection('bookings')">
+              <i class="fa-solid fa-door-open"></i>
+              <span>Salles réservées</span>
+              <span class="nav-cnt">{{ bookings().length }}</span>
+            </button>
+            <button type="button" class="adm-nav-item" [class.active]="section() === 'scanner'" (click)="switchSection('scanner')">
+              <i class="fa-solid fa-qrcode"></i>
+              <span>Billetterie &amp; Scan</span>
+              @if (validTicketsCount() > 0) {
+                <span class="nav-badge-warn">{{ validTicketsCount() }}</span>
+              }
+            </button>
+          </nav>
+
+          <div class="adm-side-bottom">
+            <div class="quota-card">
+              <div class="quota-head">
+                <span>Taux de remplissage</span>
+                <strong>{{ avgFillRate() }}%</strong>
               </div>
-
-              <div class="ce-card panel">
-                <h3>Réservations existantes ({{ bookings().length }})</h3>
-                @for (bk of bookings(); track bk.id) {
-                  <div class="list-row">
-                    <div>
-                      <strong>{{ venueName(bk.venueId) }}</strong> — Event #{{ bk.eventId }}
-                      <div class="muted">{{ bk.startDate | date: 'short' }} → {{ bk.endDate | date: 'short' }}</div>
-                    </div>
-                    <div class="btn-row">
-                      <app-status-badge [status]="bk.status || 'CONFIRMED'" />
-                      @if (bk.status === 'CONFIRMED' && bk.id) {
-                        <button mat-button color="warn" (click)="releaseBooking(bk.id)">Libérer</button>
-                      }
-                    </div>
-                  </div>
-                  <mat-divider />
-                }
+              <div class="quota-track">
+                <div class="quota-fill" [style.width.%]="avgFillRate()"></div>
               </div>
             </div>
-          }
 
-          @if (section() === 'scanner') {
-            <div class="two-cols">
-              <div class="ce-card panel">
-                <h3>Scanner ou saisir un billet</h3>
-                <p class="muted">Validation par code (TKT-...) ou payload QR (QR:1:TKT-...)</p>
-                <div class="stack-form">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Code billet ou contenu QR</mat-label>
+            <button type="button" class="adm-logout-btn" (click)="auth.logout()">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Se déconnecter</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <main class="adm-main">
+          <div class="adm-page-head">
+            <div>
+              <h1>{{ sectionLabel() }}</h1>
+              <p>{{ sectionSubtitle() }}</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="adm-glass-btn" (click)="exportCsv()">
+                <i class="fa-solid fa-file-export"></i>
+                Exporter CSV ({{ exportScopeLabel() }})
+              </button>
+              <button type="button" class="adm-glass-btn" (click)="loadData()" [disabled]="loading()">
+                <i class="fa-solid fa-rotate"></i>
+                Actualiser
+              </button>
+            </div>
+          </div>
+
+          @if (loading()) {
+            <app-page-loader label="Chargement de l'espace club..." />
+          } @else {
+            <!-- ================= 1. OVERVIEW ================= -->
+            @if (section() === 'overview') {
+              <div class="adm-kpi-row">
+                <button type="button" class="adm-kpi" (click)="switchSection('events')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Inscriptions</span>
+                      <strong class="kpi-val">{{ totalRegistrations() }}</strong>
+                    </div>
+                    <span class="kpi-ic purple"><i class="fa-solid fa-clipboard-check"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-up">{{ confirmedRegistrations() }} confirmée(s)</span>
+                    <svg class="spark" viewBox="0 0 60 20" aria-hidden="true">
+                      <path d="M2,16 Q16,14 28,9 T58,3" fill="none" stroke="#c084fc" stroke-width="2" />
+                    </svg>
+                  </div>
+                </button>
+
+                <button type="button" class="adm-kpi" (click)="switchSection('events')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Événements actifs</span>
+                      <strong class="kpi-val">{{ activeEventsCount() }}</strong>
+                    </div>
+                    <span class="kpi-ic pink"><i class="fa-regular fa-calendar"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-up">Sur {{ events().length }} créé(s)</span>
+                  </div>
+                </button>
+
+                <button type="button" class="adm-kpi" (click)="switchSection('bookings')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Salles réservées</span>
+                      <strong class="kpi-val">{{ confirmedBookingsCount() }}</strong>
+                    </div>
+                    <span class="kpi-ic orange"><i class="fa-solid fa-door-open"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-soft">{{ bookings().length }} réservation(s)</span>
+                  </div>
+                </button>
+
+                <button type="button" class="adm-kpi" (click)="switchSection('scanner')">
+                  <div class="kpi-top">
+                    <div>
+                      <span class="kpi-lbl">Note moyenne</span>
+                      <strong class="kpi-val">{{ avgFeedbackScore() }} <small class="kpi-sub">/ 5</small></strong>
+                    </div>
+                    <span class="kpi-ic amber"><i class="fa-solid fa-star"></i></span>
+                  </div>
+                  <div class="kpi-foot">
+                    <span class="trend-up">{{ feedbacks().length }} avis reçu(s)</span>
+                  </div>
+                </button>
+              </div>
+
+              <div class="adm-mid-grid">
+                <section class="adm-panel">
+                  <div class="panel-head">
+                    <h3>Inscriptions &amp; Capacité par Événement</h3>
+                    <span class="panel-sub">Temps réel • {{ confirmedRegistrations() }} confirmée(s)</span>
+                  </div>
+
+                  @if (chartData().points.length === 0) {
+                    <p class="muted">Créez des événements pour afficher la courbe de participation.</p>
+                  } @else {
+                    <svg class="wave-svg" viewBox="0 0 680 188" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="clbPurpleFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#a855f7" stop-opacity="0.45" />
+                          <stop offset="100%" stop-color="#a855f7" stop-opacity="0.02" />
+                        </linearGradient>
+                        <linearGradient id="clbOrangeFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stop-color="#f97316" stop-opacity="0.42" />
+                          <stop offset="100%" stop-color="#f97316" stop-opacity="0.02" />
+                        </linearGradient>
+                      </defs>
+
+                      <line x1="28" y1="30" x2="652" y2="30" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                      <line x1="28" y1="74" x2="652" y2="74" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                      <line x1="28" y1="118" x2="652" y2="118" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+                      <line x1="28" y1="158" x2="652" y2="158" stroke="rgba(255,255,255,0.12)" />
+
+                      <path [attr.d]="chartData().capArea" fill="url(#clbOrangeFill)" />
+                      <path [attr.d]="chartData().capLine" fill="none" stroke="#fb923c" stroke-width="2.5" />
+
+                      <path [attr.d]="chartData().regArea" fill="url(#clbPurpleFill)" />
+                      <path [attr.d]="chartData().regLine" fill="none" stroke="#c084fc" stroke-width="2.5" />
+
+                      @for (pt of chartData().points; track pt.x) {
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.yCap" r="4" fill="#ffffff" stroke="#fb923c" stroke-width="2">
+                          <title>{{ pt.label }} — Capacité : {{ pt.capCount }}</title>
+                        </circle>
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.yReg" r="4.5" fill="#ffffff" stroke="#a855f7" stroke-width="2">
+                          <title>{{ pt.label }} — Inscrits : {{ pt.regCount }}</title>
+                        </circle>
+                        <text [attr.x]="pt.x" y="177" text-anchor="middle" fill="#94a3b8" font-size="10">
+                          {{ pt.label }}
+                        </text>
+                      }
+                    </svg>
+
+                    <div class="chart-legend">
+                      <span><i class="dot-p"></i> Inscrits</span>
+                      <span><i class="dot-o"></i> Capacité</span>
+                    </div>
+                  }
+                </section>
+
+                <aside class="adm-panel spotlight-panel">
+                  <div class="spot-kicker"><i class="fa-solid fa-bolt"></i> Prochain Événement</div>
+                  @if (nextEvent(); as ne) {
+                    <h3>{{ ne.nom }}</h3>
+                    <div class="spot-meta"><i class="fa-regular fa-calendar"></i> {{ ne.date }}</div>
+                    <div class="spot-meta"><i class="fa-solid fa-location-dot"></i> {{ ne.lieu }}</div>
+                    <div class="spot-stat">
+                      <strong>{{ eventRegCount(ne.id) }}</strong>
+                      <span>/ {{ ne.maxParticipants ?? '∞' }} inscrits</span>
+                    </div>
+                    <button mat-flat-button class="ce-btn-gradient full-width" (click)="openRegistrationsModal(ne)">
+                      <i class="fa-solid fa-users-line"></i> Voir les inscrits
+                    </button>
+                  } @else {
+                    <p class="muted">Aucun événement actif pour le moment.</p>
+                  }
+
+                  <button type="button" class="scanner-quick-btn" (click)="switchSection('scanner')">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Scanner un billet ({{ usedTicketsCount() }} validé(s)) →</span>
+                  </button>
+                </aside>
+              </div>
+
+              <section class="adm-panel">
+                <div class="panel-head">
+                  <h3>Événements à venir</h3>
+                  <button type="button" class="link-btn" (click)="switchSection('events')">Tout gérer →</button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Événement</th>
+                        <th>Club</th>
+                        <th>Date</th>
+                        <th>Lieu</th>
+                        <th>Inscriptions</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (ev of filteredEvents().slice(0, 6); track ev.id) {
+                        <tr>
+                          <td><strong>{{ ev.nom }}</strong></td>
+                          <td class="muted">{{ clubName(ev.clubId) }}</td>
+                          <td>{{ ev.date }}</td>
+                          <td class="muted">{{ ev.lieu }}</td>
+                          <td>
+                            <div><strong>{{ eventRegCount(ev.id) }}</strong> / {{ ev.maxParticipants ?? '∞' }}</div>
+                            <div class="mini-bar"><div class="mini-fill" [style.width.%]="eventFillPct(ev)"></div></div>
+                          </td>
+                          <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
+                          <td class="btn-row">
+                            <a class="icon-act" [routerLink]="['/events', ev.id]" title="Voir la fiche"><i class="fa-regular fa-eye"></i></a>
+                            <button type="button" class="icon-act" (click)="editEvent(ev)" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+                            <button mat-stroked-button class="btn-sm" (click)="openRegistrationsModal(ev)">Inscrits</button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            }
+
+            <!-- ================= 2. EVENTS ================= -->
+            @if (section() === 'events') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Total Événements</span><strong>{{ events().length }}</strong></div>
+                <div class="adm-mini-stat"><span>Ouverts / Publiés</span><strong>{{ activeEventsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Annulés</span><strong>{{ cancelledEventsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Liste d'attente</span><strong>{{ waitlistedCount() }}</strong></div>
+              </div>
+
+              <div class="toolbar-split">
+                <div class="ce-chips-row" style="margin: 0">
+                  <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === ''" (click)="eventStatusFilter.set('')">Tous ({{ events().length }})</button>
+                  <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === 'OPEN'" (click)="eventStatusFilter.set('OPEN')">Ouverts / Publiés</button>
+                  <button type="button" class="ce-chip" [class.active]="eventStatusFilter() === 'CANCELLED'" (click)="eventStatusFilter.set('CANCELLED')">Annulés</button>
+                </div>
+
+                <div class="toolbar-right">
+                  <div class="ce-sort-pill">
+                    <i class="fa-solid fa-tags"></i>
+                    <span class="ce-sort-label">Catégorie :</span>
+                    <select [ngModel]="eventCategoryFilter()" (ngModelChange)="eventCategoryFilter.set($event)">
+                      <option [ngValue]="null">Toutes</option>
+                      @for (cat of categories(); track cat.id) {
+                        <option [ngValue]="cat.id">{{ cat.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <button mat-flat-button class="ce-btn-gradient" (click)="openCreateEvent()">
+                    <i class="fa-solid fa-plus"></i>
+                    Créer un événement
+                  </button>
+                </div>
+              </div>
+
+              <section class="adm-panel">
+                @if (filteredEvents().length === 0) {
+                  <p class="muted">Aucun événement trouvé avec ces filtres.</p>
+                } @else {
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Événement</th>
+                          <th>Date</th>
+                          <th>Lieu &amp; Club</th>
+                          <th>Remplissage</th>
+                          <th>Statut</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (ev of filteredEvents(); track ev.id) {
+                          <tr>
+                            <td>
+                              <strong>{{ ev.nom }}</strong>
+                              <div><span class="tag-mini">{{ categoryLabel(ev.categoryId) }}</span></div>
+                            </td>
+                            <td>{{ ev.date }}</td>
+                            <td>
+                              <div>{{ ev.lieu }}</div>
+                              <div class="muted">{{ clubName(ev.clubId) }}</div>
+                            </td>
+                            <td>
+                              <div><strong>{{ eventRegCount(ev.id) }}</strong> / {{ ev.maxParticipants ?? '∞' }}</div>
+                              <div class="mini-bar"><div class="mini-fill" [style.width.%]="eventFillPct(ev)"></div></div>
+                            </td>
+                            <td><app-status-badge [status]="ev.statut || 'OUVERT'" /></td>
+                            <td class="btn-row">
+                              <a class="icon-act" [routerLink]="['/events', ev.id]" title="Voir la fiche"><i class="fa-regular fa-eye"></i></a>
+                              <button type="button" class="icon-act" (click)="editEvent(ev)" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+                              @if (ev.statut !== 'PUBLISHED' && ev.statut !== 'OPEN' && ev.id) {
+                                <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="publishEvent(ev.id)">Publier</button>
+                              }
+                              @if (ev.statut !== 'CANCELLED' && ev.id) {
+                                <button mat-stroked-button color="warn" class="btn-sm" (click)="cancelEvent(ev.id)">Annuler</button>
+                              }
+                              <button mat-stroked-button class="btn-sm" (click)="openRegistrationsModal(ev)">Inscrits</button>
+                              @if (ev.id && confirmDeleteEventId() === ev.id) {
+                                <span class="confirm-pill">
+                                  Supprimer ?
+                                  <button type="button" class="icon-act danger" (click)="deleteEvent(ev.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                  <button type="button" class="icon-act" (click)="confirmDeleteEventId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                </span>
+                              } @else if (ev.id) {
+                                <button type="button" class="icon-act danger" (click)="confirmDeleteEventId.set(ev.id)" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </section>
+            }
+
+            <!-- ================= 3. CLUBS & MEMBERS ================= -->
+            @if (section() === 'clubs') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Total Clubs</span><strong>{{ clubs().length }}</strong></div>
+                <div class="adm-mini-stat"><span>Actifs</span><strong>{{ activeClubsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>En attente</span><strong>{{ pendingClubsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Membres du club</span><strong>{{ memberships().length }}</strong></div>
+              </div>
+
+              <div class="toolbar-split">
+                <div class="ce-chips-row" style="margin: 0">
+                  <button type="button" class="ce-chip" [class.active]="clubTab() === 'list'" (click)="clubTab.set('list')">Clubs ({{ clubs().length }})</button>
+                  <button type="button" class="ce-chip" [class.active]="clubTab() === 'members'" (click)="clubTab.set('members')">Membres ({{ memberships().length }})</button>
+                </div>
+
+                <div class="toolbar-right">
+                  @if (clubTab() === 'list') {
+                    <div class="ce-sort-pill">
+                      <i class="fa-solid fa-filter"></i>
+                      <span class="ce-sort-label">Catégorie :</span>
+                      <select [ngModel]="clubCategoryFilter()" (ngModelChange)="clubCategoryFilter.set($event)">
+                        <option value="">Toutes</option>
+                        <option value="TECH">TECH</option>
+                        <option value="SPORT">SPORT</option>
+                        <option value="CULTURE">CULTURE</option>
+                      </select>
+                    </div>
+                    <button mat-flat-button class="ce-btn-gradient" (click)="openCreateClub()">
+                      <i class="fa-solid fa-plus"></i>
+                      Créer un club
+                    </button>
+                  } @else {
+                    <div class="ce-sort-pill">
+                      <i class="fa-solid fa-users"></i>
+                      <span class="ce-sort-label">Club :</span>
+                      <select [ngModel]="selectedClubId()" (ngModelChange)="selectClubMembers($event)">
+                        @for (c of clubs(); track c.id) {
+                          <option [ngValue]="c.id">{{ c.nom }}</option>
+                        }
+                      </select>
+                    </div>
+                    <button mat-flat-button class="ce-btn-gradient" (click)="openCreateMember()">
+                      <i class="fa-solid fa-user-plus"></i>
+                      Ajouter un membre
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (clubTab() === 'list') {
+                <section class="adm-panel">
+                  @if (filteredClubs().length === 0) {
+                    <p class="muted">Aucun club trouvé.</p>
+                  } @else {
+                    <div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr><th>Club</th><th>Catégorie</th><th>Responsable</th><th>Statut</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                          @for (c of filteredClubs(); track c.id) {
+                            <tr>
+                              <td>
+                                <strong>{{ c.nom }}</strong>
+                                <div class="muted clip-txt">{{ c.description }}</div>
+                              </td>
+                              <td><span class="tag-mini">{{ c.category }}</span></td>
+                              <td class="muted">{{ c.responsable }}</td>
+                              <td><app-status-badge [status]="c.status || 'ACTIVE'" /></td>
+                              <td class="btn-row">
+                                <a class="icon-act" [routerLink]="['/clubs', c.id]" title="Voir la fiche"><i class="fa-regular fa-eye"></i></a>
+                                <button type="button" class="icon-act" (click)="editClub(c)" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+                                <button mat-stroked-button class="btn-sm" (click)="c.id && viewClubMembersTab(c.id)">Membres</button>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
+              } @else {
+                <section class="adm-panel">
+                  <div class="panel-head">
+                    <h3>Membres — {{ clubName(selectedClubId()) }}</h3>
+                    <span class="panel-sub">{{ filteredMemberships().length }} membre(s) affiché(s)</span>
+                  </div>
+                  @if (filteredMemberships().length === 0) {
+                    <p class="muted">Aucun membre enregistré pour ce club.</p>
+                  } @else {
+                    <div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr><th>Utilisateur</th><th>Club</th><th>Rôle</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody>
+                          @for (m of filteredMemberships(); track m.id) {
+                            <tr>
+                              <td><strong>{{ m.userId }}</strong></td>
+                              <td class="muted">{{ clubName(m.clubId) }}</td>
+                              <td><span class="tag-mini">{{ m.role }}</span></td>
+                              <td class="btn-row">
+                                @if (m.id && confirmDeleteMemberId() === m.id) {
+                                  <span class="confirm-pill">
+                                    Retirer ?
+                                    <button type="button" class="icon-act danger" (click)="deleteMember(m.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                    <button type="button" class="icon-act" (click)="confirmDeleteMemberId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                  </span>
+                                } @else if (m.id) {
+                                  <button type="button" class="icon-act danger" (click)="confirmDeleteMemberId.set(m.id)" title="Retirer"><i class="fa-solid fa-trash"></i></button>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
+              }
+            }
+
+            <!-- ================= 4. BOOKINGS ================= -->
+            @if (section() === 'bookings') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Total Réservations</span><strong>{{ bookings().length }}</strong></div>
+                <div class="adm-mini-stat"><span>Confirmées</span><strong>{{ confirmedBookingsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Salles disponibles</span><strong>{{ activeVenuesCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Bâtiments</span><strong>{{ buildings().length }}</strong></div>
+              </div>
+
+              <div class="toolbar-split">
+                <div class="ce-chips-row" style="margin: 0">
+                  <button type="button" class="ce-chip" [class.active]="bookingStatusFilter() === ''" (click)="bookingStatusFilter.set('')">Toutes ({{ bookings().length }})</button>
+                  <button type="button" class="ce-chip" [class.active]="bookingStatusFilter() === 'CONFIRMED'" (click)="bookingStatusFilter.set('CONFIRMED')">Confirmées</button>
+                  <button type="button" class="ce-chip" [class.active]="bookingStatusFilter() === 'RELEASED'" (click)="bookingStatusFilter.set('RELEASED')">Libérées</button>
+                </div>
+
+                <button mat-flat-button class="ce-btn-gradient" (click)="openCreateBooking()">
+                  <i class="fa-solid fa-plus"></i>
+                  Réserver une salle
+                </button>
+              </div>
+
+              <section class="adm-panel">
+                @if (filteredBookings().length === 0) {
+                  <p class="muted">Aucune réservation trouvée.</p>
+                } @else {
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>Salle</th><th>Événement</th><th>Club</th><th>Créneau</th><th>Statut</th><th>Actions</th></tr>
+                      </thead>
+                      <tbody>
+                        @for (bk of filteredBookings(); track bk.id) {
+                          <tr>
+                            <td><strong>{{ venueName(bk.venueId) }}</strong></td>
+                            <td class="muted">{{ eventName(bk.eventId) }}</td>
+                            <td class="muted">{{ clubName(bk.clubId) }}</td>
+                            <td>
+                              <div>{{ bk.startDate | date: 'short' }}</div>
+                              <div class="muted">→ {{ bk.endDate | date: 'short' }}</div>
+                            </td>
+                            <td><app-status-badge [status]="bk.status || 'CONFIRMED'" /></td>
+                            <td class="btn-row">
+                              <a class="icon-act" [routerLink]="['/venues', bk.venueId]" title="Voir la salle"><i class="fa-regular fa-eye"></i></a>
+                              @if (bk.status === 'CONFIRMED' && bk.id) {
+                                @if (confirmReleaseBookingId() === bk.id) {
+                                  <span class="confirm-pill">
+                                    Libérer ?
+                                    <button type="button" class="icon-act danger" (click)="releaseBooking(bk.id)" title="Confirmer"><i class="fa-solid fa-check"></i></button>
+                                    <button type="button" class="icon-act" (click)="confirmReleaseBookingId.set(null)" title="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                                  </span>
+                                } @else {
+                                  <button mat-stroked-button color="warn" class="btn-sm" (click)="confirmReleaseBookingId.set(bk.id)">Libérer</button>
+                                }
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </section>
+            }
+
+            <!-- ================= 5. TICKETS & QR SCANNER ================= -->
+            @if (section() === 'scanner') {
+              <div class="adm-mini-stats">
+                <div class="adm-mini-stat"><span>Total Billets</span><strong>{{ tickets().length }}</strong></div>
+                <div class="adm-mini-stat"><span>Valides</span><strong>{{ validTicketsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Check-in effectués</span><strong>{{ usedTicketsCount() }}</strong></div>
+                <div class="adm-mini-stat"><span>Annulés</span><strong>{{ cancelledTicketsCount() }}</strong></div>
+              </div>
+
+              <div class="scanner-grid">
+                <section class="adm-panel scan-box">
+                  <div class="scan-head">
+                    <span class="modal-badge-ic"><i class="fa-solid fa-qrcode"></i></span>
+                    <div>
+                      <h3>Scanner ou saisir un billet</h3>
+                      <p class="adm-modal-sub">Code billet (<code>TKT-...</code>) ou payload QR (<code>QR:1:TKT-...</code>)</p>
+                    </div>
+                  </div>
+
+                  <div class="adm-field-box" style="margin-top: 14px">
+                    <i class="fa-solid fa-barcode"></i>
                     <input
-                      matInput
                       [ngModel]="ticketSearch()"
                       (ngModelChange)="ticketSearch.set($event)"
+                      (keyup.enter)="validateAndCheckInByCode()"
                       placeholder="TKT-XXXXXXXX ou QR:1:TKT-..."
                     />
-                  </mat-form-field>
-                  <button mat-flat-button class="ce-btn-gradient" (click)="validateAndCheckInByCode()">
-                    <i class="fa-solid fa-qrcode"></i>
-                    Valider & effectuer le check-in
+                  </div>
+
+                  <button mat-flat-button class="ce-btn-gradient full-width" style="margin-top: 12px" (click)="validateAndCheckInByCode()">
+                    <i class="fa-solid fa-check-double"></i>
+                    Valider &amp; effectuer le check-in
                   </button>
 
                   @if (scannedTicket(); as st) {
                     <div class="scan-result">
-                      <strong>Billet #{{ st.id }} ({{ st.code }})</strong>
+                      <div>
+                        <strong>Billet #{{ st.id }} — {{ st.code }}</strong>
+                        <div class="muted">{{ st.qrPayload }}</div>
+                      </div>
                       <app-status-badge [status]="st.status || 'VALID'" />
                     </div>
                   }
-                </div>
-              </div>
+                </section>
 
-              <div class="ce-card panel">
-                <h3>Tous les billets ({{ tickets().length }})</h3>
-                @for (t of tickets(); track t.id) {
-                  <div class="list-row">
-                    <div>
-                      <code>{{ t.code }}</code>
-                      <div class="muted">{{ t.qrPayload }}</div>
-                    </div>
-                    <div class="btn-row">
-                      <app-status-badge [status]="t.status || 'VALID'" />
-                      @if (t.status === 'VALID' && t.id) {
-                        <button mat-flat-button class="ce-btn-gradient" (click)="checkInById(t.id)">Check-in</button>
-                      }
+                <section class="adm-panel">
+                  <div class="panel-head">
+                    <h3>Billets émis ({{ filteredTickets().length }})</h3>
+                    <div class="ce-chips-row" style="margin: 0">
+                      <button type="button" class="ce-chip" [class.active]="ticketStatusFilter() === ''" (click)="ticketStatusFilter.set('')">Tous</button>
+                      <button type="button" class="ce-chip" [class.active]="ticketStatusFilter() === 'VALID'" (click)="ticketStatusFilter.set('VALID')">VALID</button>
+                      <button type="button" class="ce-chip" [class.active]="ticketStatusFilter() === 'USED'" (click)="ticketStatusFilter.set('USED')">USED</button>
                     </div>
                   </div>
-                  <mat-divider />
-                }
+
+                  @if (filteredTickets().length === 0) {
+                    <p class="muted">Aucun billet trouvé.</p>
+                  } @else {
+                    <div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr><th>Code</th><th>Payload QR</th><th>Statut</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                          @for (t of filteredTickets(); track t.id) {
+                            <tr>
+                              <td><code>{{ t.code }}</code></td>
+                              <td class="muted">{{ t.qrPayload }}</td>
+                              <td><app-status-badge [status]="t.status || 'VALID'" /></td>
+                              <td>
+                                @if (t.status === 'VALID' && t.id) {
+                                  <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="checkInById(t.id)">Check-in</button>
+                                } @else {
+                                  <span class="muted">—</span>
+                                }
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </section>
               </div>
-            </div>
+            }
           }
-        }
-      </main>
+        </main>
+      </div>
+
+      <!-- ================= ENHANCED GLASS MODALS ================= -->
+      @if (activeModal(); as modalKind) {
+        <div class="adm-modal-backdrop" (click)="closeModal()" (keyup.escape)="closeModal()">
+          <div class="adm-modal" [class.modal-wide]="modalKind === 'event' || modalKind === 'registrations'" (click)="$event.stopPropagation()">
+            <!-- 1. EVENT MODAL -->
+            @if (modalKind === 'event') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-regular fa-calendar-plus"></i></span>
+                  <div>
+                    <h3>{{ editingEventId() ? 'Modifier l’événement' : 'Nouvel événement' }}</h3>
+                    <p class="adm-modal-sub">Planification, capacité, club organisateur et lieu</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+
+              <form [formGroup]="eventForm" (ngSubmit)="saveEvent()">
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="eNom">Nom de l'événement *</label>
+                    <span class="adm-char-cnt">{{ (eventForm.value.nom ?? '').length }}/100</span>
+                  </div>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(eventForm, 'nom')" [class.is-valid]="isFieldValid(eventForm, 'nom')">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <input id="eNom" formControlName="nom" placeholder="Ex : Hackathon IA Campus" />
+                    @if (isFieldValid(eventForm, 'nom')) { <i class="fa-solid fa-circle-check ok-ic"></i> }
+                  </div>
+                  @if (eventNameError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="ce-filter-field">
+                    <label for="eDate">Date *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(eventForm, 'date')" [class.is-valid]="isFieldValid(eventForm, 'date')">
+                      <i class="fa-regular fa-calendar"></i>
+                      <input id="eDate" type="date" formControlName="date" />
+                    </div>
+                    @if (isFieldInvalid(eventForm, 'date')) {
+                      <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Sélectionnez une date.</small>
+                    }
+                  </div>
+
+                  <div class="ce-filter-field">
+                    <label for="eMax">Capacité max *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(eventForm, 'maxParticipants')" [class.is-valid]="isFieldValid(eventForm, 'maxParticipants')">
+                      <i class="fa-solid fa-users"></i>
+                      <input id="eMax" type="number" formControlName="maxParticipants" placeholder="100" />
+                    </div>
+                    @if (eventCapacityError(); as msg) {
+                      <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                    }
+                  </div>
+                </div>
+
+                <div class="ce-filter-field">
+                  <label for="eLieu">Lieu *</label>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(eventForm, 'lieu')" [class.is-valid]="isFieldValid(eventForm, 'lieu')">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <input id="eLieu" formControlName="lieu" placeholder="Ex : Grand Amphi A" />
+                  </div>
+                  @if (isFieldInvalid(eventForm, 'lieu')) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Le lieu est obligatoire (min. 2 caractères).</small>
+                  }
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="ce-filter-field">
+                    <label for="eClub">Club organisateur *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(eventForm, 'clubId')" [class.is-valid]="isFieldValid(eventForm, 'clubId')">
+                      <i class="fa-solid fa-people-group"></i>
+                      <select id="eClub" formControlName="clubId">
+                        <option [ngValue]="0" disabled>Choisir un club...</option>
+                        @for (c of clubs(); track c.id) {
+                          <option [ngValue]="c.id">{{ c.nom }}</option>
+                        }
+                      </select>
+                    </div>
+                    @if (isFieldInvalid(eventForm, 'clubId')) {
+                      <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Sélectionnez un club.</small>
+                    }
+                  </div>
+
+                  <div class="ce-filter-field">
+                    <label for="eCat">Catégorie *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(eventForm, 'categoryId')" [class.is-valid]="isFieldValid(eventForm, 'categoryId')">
+                      <i class="fa-solid fa-tag"></i>
+                      <select id="eCat" formControlName="categoryId">
+                        <option [ngValue]="0" disabled>Choisir...</option>
+                        @for (cat of categories(); track cat.id) {
+                          <option [ngValue]="cat.id">{{ cat.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    @if (isFieldInvalid(eventForm, 'categoryId')) {
+                      <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Sélectionnez une catégorie.</small>
+                    }
+                  </div>
+                </div>
+
+                <div class="ce-filter-field">
+                  <label for="eVenue">Salle associée (optionnel)</label>
+                  <div class="adm-field-box">
+                    <i class="fa-solid fa-door-open"></i>
+                    <select id="eVenue" formControlName="venueId">
+                      <option [ngValue]="null">Aucune salle liée</option>
+                      @for (v of venues(); track v.id) {
+                        <option [ngValue]="v.id">{{ v.name }} ({{ v.capacity }} pl.)</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="eDesc">Description *</label>
+                    <span class="adm-char-cnt">{{ (eventForm.value.description ?? '').length }}/500</span>
+                  </div>
+                  <div class="adm-textarea-box" [class.is-invalid]="isFieldInvalid(eventForm, 'description')" [class.is-valid]="isFieldValid(eventForm, 'description')">
+                    <textarea id="eDesc" rows="3" formControlName="description" placeholder="Programme, intervenants, prérequis..."></textarea>
+                  </div>
+                  @if (isFieldInvalid(eventForm, 'description')) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> La description est obligatoire (min. 5 caractères).</small>
+                  }
+                </div>
+
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Enregistrement...' : (editingEventId() ? 'Mettre à jour' : 'Créer l’événement') }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            <!-- 2. CLUB MODAL -->
+            @if (modalKind === 'club') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-users"></i></span>
+                  <div>
+                    <h3>{{ editingClubId() ? 'Modifier le club' : 'Nouveau club' }}</h3>
+                    <p class="adm-modal-sub">Association étudiante, responsable et catégorie</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+
+              <form [formGroup]="clubForm" (ngSubmit)="saveClub()">
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="cNom">Nom du club *</label>
+                    <span class="adm-char-cnt">{{ (clubForm.value.nom ?? '').length }}/80</span>
+                  </div>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(clubForm, 'nom') || clubDuplicateError()" [class.is-valid]="isFieldValid(clubForm, 'nom') && !clubDuplicateError()">
+                    <i class="fa-solid fa-signature"></i>
+                    <input id="cNom" formControlName="nom" placeholder="Ex : Club Robotique" />
+                    @if (isFieldValid(clubForm, 'nom') && !clubDuplicateError()) { <i class="fa-solid fa-circle-check ok-ic"></i> }
+                  </div>
+                  @if (clubNameError(); as msg) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> {{ msg }}</small>
+                  }
+                </div>
+
+                <div class="ce-filter-field">
+                  <label for="cResp">Responsable *</label>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(clubForm, 'responsable')" [class.is-valid]="isFieldValid(clubForm, 'responsable')">
+                    <i class="fa-solid fa-user-tie"></i>
+                    <input id="cResp" formControlName="responsable" placeholder="Nom du responsable" />
+                  </div>
+                  @if (isFieldInvalid(clubForm, 'responsable')) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Le nom du responsable est obligatoire.</small>
+                  }
+                </div>
+
+                <div class="ce-filter-field">
+                  <label>Catégorie *</label>
+                  <div class="adm-choice-grid cols-3">
+                    @for (catOpt of clubCategoryOptions; track catOpt.value) {
+                      <button type="button" class="adm-choice-btn" [class.active]="clubForm.value.category === catOpt.value" (click)="clubForm.patchValue({ category: catOpt.value })">
+                        <i [class]="catOpt.icon"></i>
+                        <span>{{ catOpt.value }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="ce-filter-field">
+                  <div class="adm-lbl-row">
+                    <label for="cDesc">Description *</label>
+                    <span class="adm-char-cnt">{{ (clubForm.value.description ?? '').length }}/400</span>
+                  </div>
+                  <div class="adm-textarea-box" [class.is-invalid]="isFieldInvalid(clubForm, 'description')" [class.is-valid]="isFieldValid(clubForm, 'description')">
+                    <textarea id="cDesc" rows="3" formControlName="description" placeholder="Mission, activités et rythme des réunions..."></textarea>
+                  </div>
+                  @if (isFieldInvalid(clubForm, 'description')) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> Ajoutez une description (min. 5 caractères).</small>
+                  }
+                </div>
+
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Enregistrement...' : (editingClubId() ? 'Mettre à jour' : 'Créer & soumettre') }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            <!-- 3. MEMBER MODAL -->
+            @if (modalKind === 'member') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-user-plus"></i></span>
+                  <div>
+                    <h3>Ajouter un membre</h3>
+                    <p class="adm-modal-sub">Affecter un étudiant ou co-responsable au club</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+
+              <form [formGroup]="memberForm" (ngSubmit)="addMember()">
+                <div class="ce-filter-field">
+                  <label for="mClub">Club *</label>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(memberForm, 'clubId')" [class.is-valid]="isFieldValid(memberForm, 'clubId')">
+                    <i class="fa-solid fa-people-group"></i>
+                    <select id="mClub" formControlName="clubId">
+                      <option [ngValue]="0" disabled>Choisir un club...</option>
+                      @for (c of clubs(); track c.id) {
+                        <option [ngValue]="c.id">{{ c.nom }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+
+                <div class="ce-filter-field">
+                  <label for="mUser">Identifiant utilisateur *</label>
+                  <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(memberForm, 'userId')" [class.is-valid]="isFieldValid(memberForm, 'userId')">
+                    <i class="fa-solid fa-at"></i>
+                    <input id="mUser" formControlName="userId" placeholder="Ex : louay ou student-3" />
+                  </div>
+                  @if (isFieldInvalid(memberForm, 'userId')) {
+                    <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> L'identifiant utilisateur est obligatoire.</small>
+                  }
+                </div>
+
+                <div class="ce-filter-field">
+                  <label>Rôle dans le club *</label>
+                  <div class="adm-choice-grid cols-2">
+                    <button type="button" class="adm-choice-btn" [class.active]="memberForm.value.role === 'MEMBER'" (click)="memberForm.patchValue({ role: 'MEMBER' })">
+                      <i class="fa-solid fa-user"></i>
+                      <span>MEMBER</span>
+                    </button>
+                    <button type="button" class="adm-choice-btn" [class.active]="memberForm.value.role === 'MANAGER'" (click)="memberForm.patchValue({ role: 'MANAGER' })">
+                      <i class="fa-solid fa-user-shield"></i>
+                      <span>MANAGER</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Ajout...' : 'Ajouter au club' }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            <!-- 4. BOOKING MODAL -->
+            @if (modalKind === 'booking') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-door-open"></i></span>
+                  <div>
+                    <h3>Nouvelle réservation de salle</h3>
+                    <p class="adm-modal-sub">Choisissez le bâtiment, l'espace et le créneau horaire</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+
+              <form [formGroup]="bookingForm" (ngSubmit)="createBooking()">
+                <div class="form-grid-2">
+                  <div class="ce-filter-field">
+                    <label for="bBld">Bâtiment *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(bookingForm, 'buildingId')" [class.is-valid]="isFieldValid(bookingForm, 'buildingId')">
+                      <i class="fa-solid fa-building"></i>
+                      <select id="bBld" formControlName="buildingId" (change)="onBuildingSelectChange()">
+                        <option [ngValue]="0" disabled>Choisir...</option>
+                        @for (b of buildings(); track b.id) {
+                          <option [ngValue]="b.id">{{ b.name }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="ce-filter-field">
+                    <label for="bVenue">Salle *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(bookingForm, 'venueId')" [class.is-valid]="isFieldValid(bookingForm, 'venueId')">
+                      <i class="fa-solid fa-door-open"></i>
+                      <select id="bVenue" formControlName="venueId">
+                        <option [ngValue]="0" disabled>Choisir une salle...</option>
+                        @for (v of filteredVenuesForBooking(); track v.id) {
+                          <option [ngValue]="v.id">{{ v.name }} ({{ v.type }}, {{ v.capacity }} pl.)</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="ce-filter-field">
+                    <label for="bEvt">Événement *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(bookingForm, 'eventId')" [class.is-valid]="isFieldValid(bookingForm, 'eventId')">
+                      <i class="fa-regular fa-calendar"></i>
+                      <select id="bEvt" formControlName="eventId">
+                        <option [ngValue]="0" disabled>Choisir...</option>
+                        @for (ev of events(); track ev.id) {
+                          <option [ngValue]="ev.id">{{ ev.nom }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="ce-filter-field">
+                    <label for="bClb">Club *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(bookingForm, 'clubId')" [class.is-valid]="isFieldValid(bookingForm, 'clubId')">
+                      <i class="fa-solid fa-users"></i>
+                      <select id="bClb" formControlName="clubId">
+                        <option [ngValue]="0" disabled>Choisir...</option>
+                        @for (c of clubs(); track c.id) {
+                          <option [ngValue]="c.id">{{ c.nom }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="ce-filter-field">
+                    <label for="bStart">Début *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(bookingForm, 'startDate')" [class.is-valid]="isFieldValid(bookingForm, 'startDate')">
+                      <i class="fa-regular fa-clock"></i>
+                      <input id="bStart" type="datetime-local" formControlName="startDate" />
+                    </div>
+                  </div>
+                  <div class="ce-filter-field">
+                    <label for="bEnd">Fin *</label>
+                    <div class="adm-field-box" [class.is-invalid]="isFieldInvalid(bookingForm, 'endDate') || bookingForm.hasError('dateOrder')" [class.is-valid]="isFieldValid(bookingForm, 'endDate') && !bookingForm.hasError('dateOrder')">
+                      <i class="fa-regular fa-clock"></i>
+                      <input id="bEnd" type="datetime-local" formControlName="endDate" />
+                    </div>
+                  </div>
+                </div>
+
+                @if (bookingForm.hasError('dateOrder')) {
+                  <small class="field-err"><i class="fa-solid fa-circle-exclamation"></i> La date de fin doit être postérieure à la date de début.</small>
+                }
+
+                <div class="modal-actions">
+                  <button mat-stroked-button type="button" (click)="closeModal()" [disabled]="saving()">Annuler</button>
+                  <button mat-flat-button class="ce-btn-gradient" type="submit" [disabled]="saving()">
+                    <i [class]="saving() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-check'"></i>
+                    {{ saving() ? 'Réservation...' : 'Confirmer la réservation' }}
+                  </button>
+                </div>
+              </form>
+            }
+
+            <!-- 5. REGISTRATIONS MODAL -->
+            @if (modalKind === 'registrations') {
+              <div class="adm-modal-head">
+                <div class="adm-modal-title-group">
+                  <span class="modal-badge-ic"><i class="fa-solid fa-clipboard-list"></i></span>
+                  <div>
+                    <h3>Inscrits — {{ selectedEvent()?.nom || 'Événement' }}</h3>
+                    <p class="adm-modal-sub">{{ eventRegistrations().length }} participant(s) • Gérez la liste d'attente</p>
+                  </div>
+                </div>
+                <button type="button" class="adm-modal-close" (click)="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+              </div>
+
+              @if (eventRegistrations().length === 0) {
+                <p class="muted" style="margin: 8px 0 18px">Aucun participant inscrit pour cet événement.</p>
+              } @else {
+                <div class="reg-modal-list">
+                  @for (r of eventRegistrations(); track r.id) {
+                    <div class="reg-modal-row">
+                      <div>
+                        <strong>{{ r.userId }}</strong>
+                        @if (r.position) {
+                          <div class="muted">Position liste d'attente : #{{ r.position }}</div>
+                        }
+                      </div>
+                      <div class="btn-row">
+                        <app-status-badge [status]="r.status || 'CONFIRMED'" />
+                        @if (r.status === 'WAITLISTED' && r.id) {
+                          <button mat-flat-button class="ce-btn-gradient btn-sm" (click)="promote(r.id)">Promouvoir</button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="modal-actions">
+                <button mat-flat-button class="ce-btn-gradient" type="button" (click)="closeModal()">Fermer</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [
     `
-      .sub-logo { font-size: 0.65rem; letter-spacing: 0.25em; color: var(--ce-muted); }
-      .sidebar-bottom { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--ce-border-soft); }
-      .club-user-box { display: flex; align-items: center; gap: 10px; padding: 6px; }
-      .club-user-box strong, .club-user-box small { display: block; font-size: 0.82rem; }
-      .club-user-box small { color: var(--ce-muted); font-size: 0.75rem; }
-      .club-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-      .top-search-pill { flex: 1; min-width: 220px; max-width: 360px; display: flex; align-items: center; gap: 8px; background: var(--ce-surface-soft); border: 1px solid var(--ce-border); border-radius: 999px; padding: 7px 14px; color: var(--ce-muted); }
-      .top-search-pill input { border: none; outline: none; width: 100%; font-size: 0.9rem; background: transparent; color: var(--ce-ink); }
-      .admin-profile { display: flex; align-items: center; gap: 8px; }
-      .admin-profile strong, .admin-profile small { display: block; line-height: 1.15; }
-      .admin-profile small { color: var(--ce-muted); font-size: 0.76rem; }
-      .avatar-circle { width: 34px; height: 34px; border-radius: 50%; background: var(--ce-gradient); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; flex-shrink: 0; }
-      .dash-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; }
-      .dash-top h1 { margin: 0; font-size: 1.7rem; font-weight: 800; color: #ffffff; }
-      .breadcrumb-sm { font-size: 0.82rem; color: var(--ce-muted); }
-      .kpi-flex { display: flex; justify-content: space-between; align-items: center; }
-      .spark { width: 72px; height: 34px; }
-      .stars-row { color: #fbbf24; font-size: 0.92rem; margin-top: 6px; }
-      .donut-mini { width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#c084fc calc(var(--pct, 0) * 1%), rgba(255, 255, 255, 0.1) 0); -webkit-mask: radial-gradient(farthest-side, transparent 62%, #000 64%); mask: radial-gradient(farthest-side, transparent 62%, #000 64%); }
-      .overview-grid { display: grid; grid-template-columns: 1.5fr 0.9fr; gap: 20px; }
-      .panel { padding: 22px; }
-      .panel h3 { margin: 0 0 12px; font-size: 1.1rem; color: #ffffff; }
-      .panel-head { display: flex; justify-content: space-between; align-items: center; }
-      .pill-tag { font-size: 0.76rem; background: var(--ce-surface-soft); border: 1px solid var(--ce-border); padding: 4px 10px; border-radius: 999px; font-weight: 600; color: var(--ce-ink-soft); }
-      .area-svg { width: 100%; height: 155px; display: block; }
-      .curve-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: var(--ce-muted); margin-top: 6px; }
-      .curve-labels span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .scanner-cta { padding: 26px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
-      .qr-grad-icon { width: 64px; height: 64px; border-radius: 18px; background: var(--ce-gradient); color: #ffffff; display: flex; align-items: center; justify-content: center; }
-      .qr-grad-icon i { font-size: 30px; }
-      .table-wrap { overflow-x: auto; }
-      table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--ce-border-soft); }
-      th { color: var(--ce-muted); font-weight: 600; font-size: 0.8rem; background: rgba(255, 255, 255, 0.04); }
-      .two-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; }
-      .stack-form { display: flex; flex-direction: column; gap: 10px; }
-      .list-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; }
+      .clb-role-chip {
+        padding: 2px 9px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;
+        letter-spacing: 0.04em; text-transform: uppercase;
+        background: rgba(168, 85, 247, 0.2); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.4);
+      }
+      .clb-site-link { text-decoration: none; }
+      .online-dot { position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; border: 2px solid #0d1222; }
+      .caret { font-size: 0.7rem; color: #94a3b8; }
+      .menu-ic { margin-right: 8px; color: #c084fc; }
+      .head-actions, .toolbar-right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .toolbar-split { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+      .kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .kpi-lbl { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 6px; }
+      .kpi-val { font-size: 1.75rem; font-weight: 800; color: #ffffff; }
+      .kpi-sub { font-size: 0.9rem; font-weight: 600; color: #94a3b8; }
+      .kpi-ic { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #ffffff; font-size: 0.9rem; }
+      .kpi-ic.purple { background: #7c3aed; }
+      .kpi-ic.pink { background: #db2777; }
+      .kpi-ic.orange { background: #ea580c; }
+      .kpi-ic.amber { background: #d97706; }
+      .kpi-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 0.76rem; }
+      .trend-up { color: #4ade80; font-weight: 600; }
+      .trend-soft { color: #93c5fd; font-weight: 600; }
+      .spark { width: 58px; height: 18px; }
+      .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+      .panel-head h3 { margin: 0; }
+      .panel-sub, .muted { font-size: 0.8rem; color: #94a3b8; }
+      .wave-svg { width: 100%; height: 186px; display: block; }
+      .chart-legend { display: flex; justify-content: center; gap: 20px; font-size: 0.78rem; color: #cbd5e1; margin-top: 6px; }
+      .dot-p, .dot-o { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+      .dot-p { background: #c084fc; }
+      .dot-o { background: #fb923c; }
+      .spotlight-panel { display: flex; flex-direction: column; gap: 10px; }
+      .spot-kicker { font-size: 0.74rem; font-weight: 700; color: #c084fc; text-transform: uppercase; letter-spacing: 0.06em; }
+      .spot-meta { font-size: 0.84rem; color: #cbd5e1; display: flex; align-items: center; gap: 7px; }
+      .spot-meta i { color: #fb923c; }
+      .spot-stat { margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+      .spot-stat strong { font-size: 1.3rem; color: #ffffff; margin-right: 6px; }
+      .spot-stat span { font-size: 0.8rem; color: #94a3b8; }
+      .scanner-quick-btn { margin-top: auto; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.38); background: rgba(168, 85, 247, 0.14); color: #e9d5ff; font-family: inherit; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+      .scanner-quick-btn:hover { background: rgba(168, 85, 247, 0.24); }
+      .link-btn { background: transparent; border: none; color: #c084fc; font-weight: 600; font-size: 0.84rem; cursor: pointer; font-family: inherit; }
+      .clip-txt { max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .tag-mini { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(168, 85, 247, 0.2); color: #e9d5ff; }
       .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-      .muted { font-size: 0.82rem; color: var(--ce-muted); }
-      .err-txt { color: #f87171; font-size: 0.85rem; margin: 0; }
-      .scan-result { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-radius: 10px; background: var(--ce-surface-soft); border: 1px solid var(--ce-border); }
-      @media (max-width: 960px) { .overview-grid { grid-template-columns: 1fr; } }
+      .btn-sm { height: 30px !important; padding: 0 11px !important; font-size: 0.78rem !important; border-radius: 8px !important; }
+      .icon-act { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05); color: #c084fc; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+      .icon-act.danger { color: #f87171; }
+      .mini-bar { height: 5px; width: 90px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 4px; }
+      .mini-fill { height: 100%; background: var(--ce-gradient); border-radius: 999px; }
+      .scanner-grid { display: grid; grid-template-columns: 0.85fr 1.35fr; gap: 18px; align-items: start; }
+      .scan-head { display: flex; align-items: center; gap: 12px; }
+      .scan-head h3 { margin: 0; }
+      .scan-result { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--ce-border); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .adm-modal { max-height: 90vh; overflow-y: auto; }
+      .adm-modal.modal-wide { max-width: 620px; }
+      .adm-choice-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-textarea-box {
+        padding: 10px 12px; border-radius: 12px; background: rgba(12, 16, 29, 0.72);
+        border: 1px solid var(--ce-border); transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+      .adm-textarea-box:focus-within { border-color: rgba(168, 85, 247, 0.7); box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15); }
+      .adm-textarea-box.is-invalid { border-color: #f87171 !important; box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.18); }
+      .adm-textarea-box.is-valid { border-color: rgba(74, 222, 128, 0.48); }
+      .adm-textarea-box textarea { width: 100%; border: none; outline: none; background: transparent; color: #f8fafc; font-family: inherit; font-size: 0.88rem; resize: vertical; }
+      .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+      .reg-modal-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+      .reg-modal-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--ce-border-soft); }
+      @media (max-width: 980px) { .scanner-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 680px) { .form-grid-2 { grid-template-columns: 1fr; } .clb-site-link span { display: none; } }
     `,
   ],
 })
@@ -626,8 +1284,18 @@ export class ClubDashboardComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
 
   readonly section = signal<ClubSection>('overview');
-  readonly search = signal('');
+  readonly activeModal = signal<ClubModalKind>(null);
+  readonly clubTab = signal<'list' | 'members'>('list');
+  readonly saving = signal(false);
   readonly loading = signal(true);
+
+  readonly search = signal('');
+  readonly eventStatusFilter = signal('');
+  readonly eventCategoryFilter = signal<number | null>(null);
+  readonly clubCategoryFilter = signal('');
+  readonly bookingStatusFilter = signal('');
+  readonly ticketStatusFilter = signal('');
+
   readonly clubs = signal<Club[]>([]);
   readonly memberships = signal<Membership[]>([]);
   readonly selectedClubId = signal<number | null>(null);
@@ -636,7 +1304,7 @@ export class ClubDashboardComponent implements OnInit {
   readonly events = signal<EventModel[]>([]);
   readonly categories = signal<Category[]>([]);
   readonly editingEventId = signal<number | null>(null);
-  readonly selectedEventId = signal<number | null>(null);
+  readonly selectedEvent = signal<EventModel | null>(null);
   readonly eventRegistrations = signal<Registration[]>([]);
   readonly allRegistrations = signal<Registration[]>([]);
   readonly feedbacks = signal<FeedbackResponse[]>([]);
@@ -650,20 +1318,49 @@ export class ClubDashboardComponent implements OnInit {
   readonly ticketSearch = signal('');
   readonly scannedTicket = signal<Ticket | null>(null);
 
-  readonly filteredEvents = computed(() => {
-    const q = this.search().trim().toLowerCase();
-    return !q ? this.events() : this.events().filter((e) => e.nom.toLowerCase().includes(q) || e.lieu.toLowerCase().includes(q));
-  });
+  readonly confirmDeleteEventId = signal<number | null>(null);
+  readonly confirmDeleteMemberId = signal<number | null>(null);
+  readonly confirmReleaseBookingId = signal<number | null>(null);
+
+  readonly clubCategoryOptions = [
+    { value: 'TECH', icon: 'fa-solid fa-microchip' },
+    { value: 'SPORT', icon: 'fa-solid fa-futbol' },
+    { value: 'CULTURE', icon: 'fa-solid fa-masks-theater' },
+  ];
 
   readonly totalRegistrations = computed(() => this.allRegistrations().length);
   readonly confirmedRegistrations = computed(
     () => this.allRegistrations().filter((r) => r.status === 'CONFIRMED').length
   );
+  readonly waitlistedCount = computed(
+    () => this.allRegistrations().filter((r) => r.status === 'WAITLISTED').length
+  );
   readonly activeEventsCount = computed(
     () => this.events().filter((e) => e.statut !== 'CANCELLED').length
   );
+  readonly cancelledEventsCount = computed(
+    () => this.events().filter((e) => e.statut === 'CANCELLED').length
+  );
+  readonly activeClubsCount = computed(
+    () => this.clubs().filter((c) => c.status === 'ACTIVE').length
+  );
+  readonly pendingClubsCount = computed(
+    () => this.clubs().filter((c) => c.status === 'PENDING').length
+  );
+  readonly confirmedBookingsCount = computed(
+    () => this.bookings().filter((b) => b.status === 'CONFIRMED').length
+  );
+  readonly activeVenuesCount = computed(
+    () => this.venues().filter((v) => (v.status ?? 'ACTIVE') === 'ACTIVE').length
+  );
+  readonly validTicketsCount = computed(
+    () => this.tickets().filter((t) => t.status === 'VALID').length
+  );
   readonly usedTicketsCount = computed(
     () => this.tickets().filter((t) => t.status === 'USED').length
+  );
+  readonly cancelledTicketsCount = computed(
+    () => this.tickets().filter((t) => t.status === 'CANCELLED').length
   );
   readonly avgFeedbackScore = computed(() => {
     const list = this.feedbacks();
@@ -683,53 +1380,139 @@ export class ClubDashboardComponent implements OnInit {
     return Math.round(totalPct / withCap.length);
   });
 
-  readonly curveLinePath = computed(() => {
-    const pts = this.curvePoints();
-    if (pts.length < 2) return 'M 10 120 Q 220 40, 450 90';
-    return pts.reduce((d, p, idx) => (idx === 0 ? `M ${p.x} ${p.y}` : `${d} L ${p.x} ${p.y}`), '');
+  readonly nextEvent = computed(
+    () => this.events().find((e) => e.statut !== 'CANCELLED') ?? this.events()[0] ?? null
+  );
+
+  readonly filteredEvents = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const st = this.eventStatusFilter();
+    const cat = this.eventCategoryFilter();
+    return this.events().filter((e) => {
+      const mText =
+        !q ||
+        e.nom.toLowerCase().includes(q) ||
+        e.lieu.toLowerCase().includes(q) ||
+        this.clubName(e.clubId).toLowerCase().includes(q);
+      const mSt = !st || (st === 'CANCELLED' ? e.statut === 'CANCELLED' : e.statut !== 'CANCELLED');
+      const mCat = cat === null || e.categoryId === cat;
+      return mText && mSt && mCat;
+    });
   });
 
-  readonly curveFillPath = computed(() => {
-    const pts = this.curvePoints();
-    if (pts.length < 2) return 'M 10 120 Q 220 40, 450 90 L 450 150 L 10 150 Z';
-    return `${this.curveLinePath()} L ${pts[pts.length - 1].x} 150 L ${pts[0].x} 150 Z`;
+  readonly filteredClubs = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const cat = this.clubCategoryFilter();
+    return this.clubs().filter((c) => {
+      const mText =
+        !q ||
+        c.nom.toLowerCase().includes(q) ||
+        c.responsable.toLowerCase().includes(q);
+      const mCat = !cat || c.category === cat;
+      return mText && mCat;
+    });
   });
 
-  private curvePoints(): Array<{ x: number; y: number }> {
-    const evs = this.events().slice(0, 6);
-    if (evs.length < 2) return [];
-    const counts = evs.map((e) => this.eventRegCount(e.id));
-    const maxVal = Math.max(1, ...counts);
-    return counts.map((cnt, i) => ({
-      x: Math.round(14 + (i / (counts.length - 1)) * 432),
-      y: Math.round(135 - (cnt / maxVal) * 105),
-    }));
-  }
+  readonly filteredMemberships = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    return !q
+      ? this.memberships()
+      : this.memberships().filter(
+          (m) => m.userId.toLowerCase().includes(q) || m.role.toLowerCase().includes(q)
+        );
+  });
+
+  readonly filteredBookings = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const st = this.bookingStatusFilter();
+    return this.bookings().filter((b) => {
+      const mText =
+        !q ||
+        this.venueName(b.venueId).toLowerCase().includes(q) ||
+        this.eventName(b.eventId).toLowerCase().includes(q) ||
+        this.clubName(b.clubId).toLowerCase().includes(q);
+      const mSt = !st || b.status === st;
+      return mText && mSt;
+    });
+  });
+
+  readonly filteredTickets = computed(() => {
+    const q = this.search().trim().toLowerCase();
+    const st = this.ticketStatusFilter();
+    return this.tickets().filter((t) => {
+      const mText =
+        !q ||
+        (t.code ?? '').toLowerCase().includes(q) ||
+        (t.qrPayload ?? '').toLowerCase().includes(q);
+      const mSt = !st || t.status === st;
+      return mText && mSt;
+    });
+  });
 
   readonly filteredVenuesForBooking = computed(() => {
     const bId = this.selectedBuildingId();
     return bId ? this.venues().filter((v) => v.buildingId === bId) : this.venues();
   });
 
+  readonly chartData = computed(() => {
+    const evs = this.events().slice(0, 6);
+    if (evs.length === 0) {
+      return { points: [] as ChartPoint[], regLine: '', regArea: '', capLine: '', capArea: '' };
+    }
+    const items = evs.map((ev) => {
+      const regCount = this.eventRegCount(ev.id);
+      const capCount = ev.maxParticipants ?? Math.max(20, regCount + 10);
+      return { label: ev.nom.slice(0, 12), regCount, capCount };
+    });
+    const maxY = Math.max(10, ...items.map((i) => Math.max(i.regCount, i.capCount)));
+    const n = items.length;
+    const points: ChartPoint[] = items.map((it, i) => {
+      const x = n === 1 ? 340 : 48 + (i * (632 - 48)) / (n - 1);
+      const yReg = 154 - (it.regCount / maxY) * 116;
+      const yCap = 154 - (it.capCount / maxY) * 116;
+      return { x, yReg, yCap, ...it };
+    });
+    const buildCurve = (pts: { x: number; y: number }[]) => {
+      if (pts.length === 1) return `M 80,${pts[0].y} Q 340,${Math.max(26, pts[0].y - 18)} 600,${pts[0].y}`;
+      let d = `M ${pts[0].x},${pts[0].y}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const cx = (pts[i].x + pts[i + 1].x) / 2;
+        d += ` C ${cx},${pts[i].y} ${cx},${pts[i + 1].y} ${pts[i + 1].x},${pts[i + 1].y}`;
+      }
+      return d;
+    };
+    const firstX = points.length === 1 ? 80 : points[0].x;
+    const lastX = points.length === 1 ? 600 : points[points.length - 1].x;
+    const regLine = buildCurve(points.map((p) => ({ x: p.x, y: p.yReg })));
+    const capLine = buildCurve(points.map((p) => ({ x: p.x, y: p.yCap })));
+    return {
+      points,
+      regLine,
+      regArea: `${regLine} L ${lastX},158 L ${firstX},158 Z`,
+      capLine,
+      capArea: `${capLine} L ${lastX},158 L ${firstX},158 Z`,
+    };
+  });
+
   readonly clubForm = this.fb.nonNullable.group({
-    nom: ['', Validators.required],
-    responsable: ['', Validators.required],
+    nom: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(80)]],
+    responsable: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(80)]],
     category: ['TECH', Validators.required],
-    description: ['', Validators.required],
+    description: ['', [Validators.required, notBlankValidator, Validators.minLength(5), Validators.maxLength(400)]],
   });
 
   readonly memberForm = this.fb.nonNullable.group({
     clubId: [0, [Validators.required, Validators.min(1)]],
-    userId: ['', Validators.required],
+    userId: ['', [Validators.required, notBlankValidator, Validators.minLength(2)]],
     role: ['MEMBER', Validators.required],
   });
 
   readonly eventForm = this.fb.nonNullable.group({
-    nom: ['', Validators.required],
+    nom: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(100)]],
     date: ['', Validators.required],
-    lieu: ['', Validators.required],
-    description: ['', Validators.required],
-    maxParticipants: [50, [Validators.required, Validators.min(1)]],
+    lieu: ['', [Validators.required, notBlankValidator, Validators.minLength(2), Validators.maxLength(120)]],
+    description: ['', [Validators.required, notBlankValidator, Validators.minLength(5), Validators.maxLength(500)]],
+    maxParticipants: [50, [Validators.required, Validators.min(1), Validators.max(5000), Validators.pattern(/^\d+$/)]],
     clubId: [0, [Validators.required, Validators.min(1)]],
     categoryId: [0, [Validators.required, Validators.min(1)]],
     venueId: [null as number | null],
@@ -756,23 +1539,231 @@ export class ClubDashboardComponent implements OnInit {
     return n ? n.slice(0, 2).toUpperCase() : 'CM';
   }
 
-  eventRegCount(eventId?: number): number {
-    if (!eventId) return 0;
-    return this.allRegistrations().filter((r) => r.eventId === eventId && r.status !== 'CANCELLED').length;
+  switchSection(next: ClubSection): void {
+    this.section.set(next);
+    this.search.set('');
+    this.closeModal();
+    this.confirmDeleteEventId.set(null);
+    this.confirmDeleteMemberId.set(null);
+    this.confirmReleaseBookingId.set(null);
   }
 
-  sectionTitle(): string {
+  sectionLabel(): string {
     const map: Record<ClubSection, string> = {
-      overview: 'Tableau de bord',
-      clubs: 'Membres & Clubs',
-      events: 'Mes événements',
-      bookings: 'Réserver une salle',
+      overview: 'Espace Club • Tableau de bord',
+      events: 'Gestion des Événements',
+      clubs: 'Clubs & Membres',
+      bookings: 'Salles & Réservations',
       scanner: 'Billetterie & Scan QR',
     };
     return map[this.section()];
   }
 
-  private loadData(): void {
+  sectionSubtitle(): string {
+    const map: Record<ClubSection, string> = {
+      overview: 'Pilotez vos événements, réservations de salles et inscriptions en direct',
+      events: 'Créez, modifiez, publiez vos événements et gérez la liste d’attente',
+      clubs: 'Administrez vos associations et l’équipe de membres',
+      bookings: 'Réservez des amphithéâtres ou salles de réunion pour vos activités',
+      scanner: 'Validez les billets QR des participants à l’entrée',
+    };
+    return map[this.section()];
+  }
+
+  searchPlaceholder(): string {
+    const map: Record<ClubSection, string> = {
+      overview: 'Rechercher un événement, club...',
+      events: 'Filtrer mes événements...',
+      clubs: 'Rechercher un club ou membre...',
+      bookings: 'Rechercher une salle ou réservation...',
+      scanner: 'Rechercher un billet TKT-...',
+    };
+    return map[this.section()];
+  }
+
+  exportScopeLabel(): string {
+    const sec = this.section();
+    if (sec === 'clubs') return this.clubTab() === 'members' ? 'Membres' : 'Clubs';
+    if (sec === 'bookings') return 'Réservations';
+    if (sec === 'scanner') return 'Billets';
+    return 'Événements';
+  }
+
+  isFieldInvalid(form: AbstractControl, field: string): boolean {
+    const c = form.get(field);
+    return !!c && c.invalid && (c.dirty || c.touched);
+  }
+
+  isFieldValid(form: AbstractControl, field: string): boolean {
+    const c = form.get(field);
+    return !!c && c.valid && (c.dirty || c.touched);
+  }
+
+  clubDuplicateError(): boolean {
+    const nom = String(this.clubForm.get('nom')?.value ?? '').trim().toLowerCase();
+    if (!nom) return false;
+    const editId = this.editingClubId();
+    return this.clubs().some((c) => c.id !== editId && c.nom.trim().toLowerCase() === nom);
+  }
+
+  clubNameError(): string | null {
+    const c = this.clubForm.get('nom');
+    if (this.isFieldInvalid(this.clubForm, 'nom')) {
+      if (c?.hasError('required') || c?.hasError('blank')) return 'Le nom du club est obligatoire.';
+      if (c?.hasError('minlength')) return 'Minimum 2 caractères requis.';
+      if (c?.hasError('maxlength')) return 'Maximum 80 caractères autorisés.';
+    }
+    if ((c?.dirty || c?.touched) && this.clubDuplicateError()) return 'Un club porte déjà ce nom.';
+    return null;
+  }
+
+  eventNameError(): string | null {
+    const c = this.eventForm.get('nom');
+    if (!this.isFieldInvalid(this.eventForm, 'nom')) return null;
+    if (c?.hasError('required') || c?.hasError('blank')) return "Le nom de l'événement est obligatoire.";
+    if (c?.hasError('minlength')) return 'Minimum 2 caractères requis.';
+    if (c?.hasError('maxlength')) return 'Maximum 100 caractères autorisés.';
+    return null;
+  }
+
+  eventCapacityError(): string | null {
+    const c = this.eventForm.get('maxParticipants');
+    if (!this.isFieldInvalid(this.eventForm, 'maxParticipants')) return null;
+    if (c?.hasError('required')) return 'La capacité est obligatoire.';
+    if (c?.hasError('pattern')) return 'Saisissez un nombre entier positif.';
+    if (c?.hasError('min')) return 'Minimum 1 place.';
+    if (c?.hasError('max')) return 'Maximum 5000 places.';
+    return null;
+  }
+
+  openCreateEvent(): void {
+    this.editingEventId.set(null);
+    this.eventForm.reset({
+      nom: '',
+      date: '',
+      lieu: '',
+      description: '',
+      maxParticipants: 50,
+      clubId: this.clubs()[0]?.id ?? 0,
+      categoryId: this.categories()[0]?.id ?? 0,
+      venueId: null,
+    });
+    this.activeModal.set('event');
+  }
+
+  editEvent(ev: EventModel): void {
+    if (!ev.id) return;
+    this.editingEventId.set(ev.id);
+    this.eventForm.reset({
+      nom: ev.nom,
+      date: ev.date,
+      lieu: ev.lieu,
+      description: ev.description,
+      maxParticipants: ev.maxParticipants ?? 50,
+      clubId: ev.clubId ?? 0,
+      categoryId: ev.categoryId ?? 0,
+      venueId: ev.venueId ?? null,
+    });
+    this.activeModal.set('event');
+  }
+
+  openCreateClub(): void {
+    this.editingClubId.set(null);
+    this.clubForm.reset({
+      nom: '',
+      responsable: this.auth.displayName(),
+      category: 'TECH',
+      description: '',
+    });
+    this.activeModal.set('club');
+  }
+
+  editClub(c: Club): void {
+    if (!c.id) return;
+    this.editingClubId.set(c.id);
+    this.clubForm.reset({
+      nom: c.nom,
+      responsable: c.responsable,
+      category: c.category,
+      description: c.description,
+    });
+    this.activeModal.set('club');
+  }
+
+  openCreateMember(): void {
+    this.memberForm.reset({
+      clubId: this.selectedClubId() ?? this.clubs()[0]?.id ?? 0,
+      userId: '',
+      role: 'MEMBER',
+    });
+    this.activeModal.set('member');
+  }
+
+  openCreateBooking(): void {
+    const defaultBld = this.buildings()[0]?.id ?? 0;
+    this.selectedBuildingId.set(defaultBld || null);
+    this.bookingForm.reset({
+      buildingId: defaultBld,
+      venueId: 0,
+      eventId: this.events()[0]?.id ?? 0,
+      clubId: this.clubs()[0]?.id ?? 0,
+      startDate: '',
+      endDate: '',
+    });
+    this.activeModal.set('booking');
+  }
+
+  openRegistrationsModal(ev: EventModel): void {
+    if (!ev.id) return;
+    this.selectedEvent.set(ev);
+    this.eventRegistrations.set([]);
+    this.activeModal.set('registrations');
+    this.registrationService.getRegistrationsByEvent(ev.id).subscribe((list) => {
+      this.eventRegistrations.set(list);
+    });
+  }
+
+  closeModal(): void {
+    this.activeModal.set(null);
+    this.editingEventId.set(null);
+    this.editingClubId.set(null);
+  }
+
+  viewClubMembersTab(clubId: number): void {
+    this.selectClubMembers(clubId);
+    this.clubTab.set('members');
+  }
+
+  clubName(clubId?: number | null): string {
+    if (!clubId) return '—';
+    return this.clubs().find((c) => c.id === clubId)?.nom ?? `Club #${clubId}`;
+  }
+
+  categoryLabel(categoryId?: number | null): string {
+    if (!categoryId) return 'Général';
+    return this.categories().find((c) => c.id === categoryId)?.label ?? `Cat. #${categoryId}`;
+  }
+
+  venueName(venueId: number): string {
+    return this.venues().find((v) => v.id === venueId)?.name ?? `Salle #${venueId}`;
+  }
+
+  eventName(eventId: number): string {
+    return this.events().find((e) => e.id === eventId)?.nom ?? `Événement #${eventId}`;
+  }
+
+  eventRegCount(eventId?: number): number {
+    if (!eventId) return 0;
+    return this.allRegistrations().filter((r) => r.eventId === eventId && r.status !== 'CANCELLED').length;
+  }
+
+  eventFillPct(ev: EventModel): number {
+    const max = ev.maxParticipants;
+    if (!max || max <= 0) return 20;
+    return Math.min(100, Math.round((this.eventRegCount(ev.id) / max) * 100));
+  }
+
+  loadData(): void {
     this.loading.set(true);
     forkJoin({
       clubs: this.clubService.getAllClubs().pipe(catchError(() => of([]))),
@@ -796,17 +1787,11 @@ export class ClubDashboardComponent implements OnInit {
         this.allRegistrations.set(registrations);
         this.feedbacks.set(feedbacks);
         if (clubs.length > 0 && clubs[0].id) {
-          this.selectClubMembers(clubs[0].id);
-          this.memberForm.patchValue({ clubId: clubs[0].id });
-          this.eventForm.patchValue({ clubId: clubs[0].id });
-          this.bookingForm.patchValue({ clubId: clubs[0].id });
+          const targetClubId = this.selectedClubId() ?? clubs[0].id;
+          this.selectClubMembers(targetClubId);
         }
-        if (categories.length > 0 && categories[0].id) {
-          this.eventForm.patchValue({ categoryId: categories[0].id });
-        }
-        if (buildings.length > 0 && buildings[0].id) {
+        if (buildings.length > 0 && buildings[0].id && !this.selectedBuildingId()) {
           this.selectedBuildingId.set(buildings[0].id);
-          this.bookingForm.patchValue({ buildingId: buildings[0].id });
         }
         this.loading.set(false);
       },
@@ -815,46 +1800,54 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   saveClub(): void {
-    if (this.clubForm.invalid) return;
+    this.clubForm.markAllAsTouched();
+    if (this.clubForm.invalid) {
+      this.notifications.warning('Veuillez corriger les champs du formulaire club.');
+      return;
+    }
+    if (this.clubDuplicateError()) {
+      this.notifications.warning('Un club portant ce nom existe déjà.');
+      return;
+    }
     const raw = this.clubForm.getRawValue();
     const uid = this.auth.currentUser()?.id ?? 'manager';
     const editId = this.editingClubId();
+    const payload = {
+      ...raw,
+      nom: raw.nom.trim(),
+      responsable: raw.responsable.trim(),
+      description: raw.description.trim(),
+      ownerUserId: uid,
+    };
 
+    this.saving.set(true);
     if (editId) {
-      this.clubService.updateClub(editId, { ...raw, ownerUserId: uid }).subscribe(() => {
-        this.notifications.success('Club mis à jour.');
-        this.resetClubForm();
-        this.loadData();
+      this.clubService.updateClub(editId, payload).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.notifications.success('Club mis à jour avec succès.');
+          this.closeModal();
+          this.loadData();
+        },
+        error: () => this.saving.set(false),
       });
     } else {
-      this.clubService.createClub({ ...raw, status: 'PENDING', ownerUserId: uid }).subscribe((created) => {
-        if (created.id) {
-          this.clubService
-            .createValidation({ clubId: created.id, submittedBy: uid, decision: 'PENDING' })
-            .pipe(catchError(() => of(null)))
-            .subscribe();
-        }
-        this.notifications.success('Club créé et demande de validation soumise.');
-        this.resetClubForm();
-        this.loadData();
+      this.clubService.createClub({ ...payload, status: 'PENDING' }).subscribe({
+        next: (created) => {
+          if (created.id) {
+            this.clubService
+              .createValidation({ clubId: created.id, submittedBy: uid, decision: 'PENDING' })
+              .pipe(catchError(() => of(null)))
+              .subscribe();
+          }
+          this.saving.set(false);
+          this.notifications.success('Club créé et demande de validation soumise.');
+          this.closeModal();
+          this.loadData();
+        },
+        error: () => this.saving.set(false),
       });
     }
-  }
-
-  editClub(c: Club): void {
-    if (!c.id) return;
-    this.editingClubId.set(c.id);
-    this.clubForm.patchValue({
-      nom: c.nom,
-      responsable: c.responsable,
-      category: c.category,
-      description: c.description,
-    });
-  }
-
-  resetClubForm(): void {
-    this.editingClubId.set(null);
-    this.clubForm.reset({ nom: '', responsable: '', category: 'TECH', description: '' });
   }
 
   selectClubMembers(clubId: number): void {
@@ -863,18 +1856,28 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   addMember(): void {
-    if (this.memberForm.invalid) return;
+    this.memberForm.markAllAsTouched();
+    if (this.memberForm.invalid) {
+      this.notifications.warning('Veuillez renseigner le club et l’identifiant utilisateur.');
+      return;
+    }
     const val = this.memberForm.getRawValue();
-    this.clubService.createMembership(val).subscribe(() => {
-      this.notifications.success('Membre ajouté au club.');
-      this.memberForm.patchValue({ userId: '' });
-      this.selectClubMembers(val.clubId);
+    this.saving.set(true);
+    this.clubService.createMembership({ ...val, userId: val.userId.trim() }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.notifications.success('Membre ajouté au club.');
+        this.closeModal();
+        this.selectClubMembers(val.clubId);
+      },
+      error: () => this.saving.set(false),
     });
   }
 
   deleteMember(id: number): void {
+    this.confirmDeleteMemberId.set(null);
     this.clubService.deleteMembership(id).subscribe(() => {
-      this.notifications.success('Membre retiré.');
+      this.notifications.success('Membre retiré du club.');
       if (this.selectedClubId()) {
         this.selectClubMembers(this.selectedClubId()!);
       }
@@ -882,42 +1885,41 @@ export class ClubDashboardComponent implements OnInit {
   }
 
   saveEvent(): void {
-    if (this.eventForm.invalid) return;
+    this.eventForm.markAllAsTouched();
+    if (this.eventForm.invalid) {
+      this.notifications.warning('Veuillez corriger les champs de l’événement.');
+      return;
+    }
     const raw = this.eventForm.getRawValue();
+    const payload = {
+      ...raw,
+      nom: raw.nom.trim(),
+      lieu: raw.lieu.trim(),
+      description: raw.description.trim(),
+    };
     const editId = this.editingEventId();
+    this.saving.set(true);
     if (editId) {
-      this.eventService.updateEvent(editId, raw).subscribe(() => {
-        this.notifications.success('Événement modifié.');
-        this.resetEventForm();
-        this.loadData();
+      this.eventService.updateEvent(editId, payload).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.notifications.success('Événement modifié avec succès.');
+          this.closeModal();
+          this.loadData();
+        },
+        error: () => this.saving.set(false),
       });
     } else {
-      this.eventService.createEvent({ ...raw, statut: 'OUVERT' }).subscribe(() => {
-        this.notifications.success('Événement créé.');
-        this.resetEventForm();
-        this.loadData();
+      this.eventService.createEvent({ ...payload, statut: 'OUVERT' }).subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.notifications.success('Événement créé avec succès.');
+          this.closeModal();
+          this.loadData();
+        },
+        error: () => this.saving.set(false),
       });
     }
-  }
-
-  editEvent(ev: EventModel): void {
-    if (!ev.id) return;
-    this.editingEventId.set(ev.id);
-    this.eventForm.patchValue({
-      nom: ev.nom,
-      date: ev.date,
-      lieu: ev.lieu,
-      description: ev.description,
-      maxParticipants: ev.maxParticipants ?? 50,
-      clubId: ev.clubId ?? 0,
-      categoryId: ev.categoryId ?? 0,
-      venueId: ev.venueId ?? null,
-    });
-  }
-
-  resetEventForm(): void {
-    this.editingEventId.set(null);
-    this.eventForm.patchValue({ nom: '', date: '', lieu: '', description: '', maxParticipants: 50 });
   }
 
   publishEvent(id: number): void {
@@ -934,31 +1936,43 @@ export class ClubDashboardComponent implements OnInit {
     });
   }
 
-  loadRegistrations(eventId: number): void {
-    this.selectedEventId.set(eventId);
-    this.registrationService.getRegistrationsByEvent(eventId).subscribe((list) => {
-      this.eventRegistrations.set(list);
+  deleteEvent(id: number): void {
+    this.confirmDeleteEventId.set(null);
+    this.eventService.deleteEvent(id).subscribe({
+      next: () => {
+        this.notifications.success('Événement supprimé.');
+        this.loadData();
+      },
+      error: () => this.notifications.warning('Impossible de supprimer cet événement.'),
     });
   }
 
   promote(regId: number): void {
+    const sel = this.selectedEvent();
     this.registrationService.promoteRegistration(regId).subscribe(() => {
       this.notifications.success('Participant promu et billet QR généré.');
-      if (this.selectedEventId() !== null) {
-        this.loadRegistrations(this.selectedEventId()!);
+      if (sel?.id) {
+        this.openRegistrationsModal(sel);
       }
+      this.loadData();
     });
   }
 
-  onBuildingChange(buildingId: number): void {
-    this.selectedBuildingId.set(buildingId);
+  onBuildingSelectChange(): void {
+    const bId = Number(this.bookingForm.get('buildingId')?.value ?? 0);
+    this.selectedBuildingId.set(bId || null);
     this.bookingForm.patchValue({ venueId: 0 });
   }
 
   createBooking(): void {
-    if (this.bookingForm.invalid) return;
+    this.bookingForm.markAllAsTouched();
+    if (this.bookingForm.invalid) {
+      this.notifications.warning('Vérifiez la salle et les dates de réservation.');
+      return;
+    }
     const raw = this.bookingForm.getRawValue();
     const uid = this.auth.currentUser()?.id ?? 'manager';
+    this.saving.set(true);
     this.venueService
       .createBooking({
         venueId: raw.venueId,
@@ -969,21 +1983,23 @@ export class ClubDashboardComponent implements OnInit {
         endDate: raw.endDate.length === 16 ? `${raw.endDate}:00` : raw.endDate,
         status: 'CONFIRMED',
       })
-      .subscribe(() => {
-        this.notifications.success('Salle réservée avec succès.');
-        this.loadData();
+      .subscribe({
+        next: () => {
+          this.saving.set(false);
+          this.notifications.success('Salle réservée avec succès.');
+          this.closeModal();
+          this.loadData();
+        },
+        error: () => this.saving.set(false),
       });
   }
 
   releaseBooking(id: number): void {
+    this.confirmReleaseBookingId.set(null);
     this.venueService.releaseBooking(id).subscribe(() => {
       this.notifications.success('Réservation libérée.');
       this.loadData();
     });
-  }
-
-  venueName(venueId: number): string {
-    return this.venues().find((v) => v.id === venueId)?.name ?? `Salle #${venueId}`;
   }
 
   validateAndCheckInByCode(): void {
@@ -1018,5 +2034,84 @@ export class ClubDashboardComponent implements OnInit {
       this.notifications.success(`Billet ${updated.code} validé (check-in effectué) !`);
       this.loadData();
     });
+  }
+
+  exportCsv(): void {
+    const sec = this.section();
+    let filename = 'espace-club-export.csv';
+    let rows: string[][] = [];
+
+    if (sec === 'clubs') {
+      if (this.clubTab() === 'members') {
+        filename = 'espace-club-membres.csv';
+        rows = [
+          ['Utilisateur', 'Club', 'Role'],
+          ...this.filteredMemberships().map((m) => [m.userId, this.clubName(m.clubId), m.role]),
+        ];
+      } else {
+        filename = 'espace-club-annuaire.csv';
+        rows = [
+          ['ID', 'Nom', 'Categorie', 'Responsable', 'Statut'],
+          ...this.filteredClubs().map((c) => [
+            String(c.id ?? ''),
+            c.nom,
+            c.category,
+            c.responsable,
+            c.status ?? 'ACTIVE',
+          ]),
+        ];
+      }
+    } else if (sec === 'bookings') {
+      filename = 'espace-club-reservations.csv';
+      rows = [
+        ['ID', 'Salle', 'Evenement', 'Club', 'Debut', 'Fin', 'Statut'],
+        ...this.filteredBookings().map((b) => [
+          String(b.id ?? ''),
+          this.venueName(b.venueId),
+          this.eventName(b.eventId),
+          this.clubName(b.clubId),
+          b.startDate,
+          b.endDate,
+          b.status ?? 'CONFIRMED',
+        ]),
+      ];
+    } else if (sec === 'scanner') {
+      filename = 'espace-club-billets.csv';
+      rows = [
+        ['ID', 'Code', 'QR Payload', 'Statut'],
+        ...this.filteredTickets().map((t) => [
+          String(t.id ?? ''),
+          t.code ?? '',
+          t.qrPayload ?? '',
+          t.status ?? 'VALID',
+        ]),
+      ];
+    } else {
+      filename = sec === 'overview' ? 'espace-club-overview.csv' : 'espace-club-evenements.csv';
+      rows = [
+        ['ID', 'Nom', 'Categorie', 'Date', 'Lieu', 'Club', 'Inscrits', 'Capacite', 'Statut'],
+        ...this.filteredEvents().map((e) => [
+          String(e.id ?? ''),
+          e.nom,
+          this.categoryLabel(e.categoryId),
+          e.date,
+          e.lieu,
+          this.clubName(e.clubId),
+          String(this.eventRegCount(e.id)),
+          String(e.maxParticipants ?? ''),
+          e.statut ?? 'OUVERT',
+        ]),
+      ];
+    }
+
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.notifications.success(`Export "${filename}" téléchargé (${rows.length - 1} ligne(s)).`);
   }
 }

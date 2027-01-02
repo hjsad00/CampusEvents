@@ -29,6 +29,10 @@ import { AuthService } from '../../core/auth/auth.service';
         </a>
 
         <nav class="nav-links" aria-label="Navigation principale">
+          <a routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="fa-solid fa-house"></i>
+            <span>Accueil</span>
+          </a>
           @if (auth.isAuthenticated()) {
             <a routerLink="/events" routerLinkActive="active-link">
               <i class="fa-solid fa-calendar-days"></i>
@@ -64,33 +68,6 @@ import { AuthService } from '../../core/auth/auth.service';
             <i class="fa-regular fa-envelope"></i>
             <span>Contact</span>
           </a>
-
-          @if (auth.isClubManager()) {
-<<<<<<< HEAD
-            <a routerLink="/club" routerLinkActive="active-link">
-              <i class="fa-solid fa-people-group"></i>
-              <span>Club</span>
-            </a>
-          }
-
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin" routerLinkActive="active-link">
-              <i class="fa-solid fa-shield-halved"></i>
-              <span>Admin</span>
-            </a>
-            <a routerLink="/ml" routerLinkActive="active-link">
-              <i class="fa-solid fa-brain"></i>
-              <span>IA</span>
-            </a>
-=======
-            <a routerLink="/club" routerLinkActive="active-link">Espace Club</a>
-            <a routerLink="/ml" routerLinkActive="active-link">IA / ML</a>
-          }
-
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin" routerLinkActive="active-link">Admin</a>
->>>>>>> 61fc32fafb076e5b9deab5f405af9d19100dfa5d
-          }
         </nav>
 
         <div class="user-actions">
@@ -158,6 +135,10 @@ import { AuthService } from '../../core/auth/auth.service';
                 </div>
               </div>
               <mat-divider />
+              <a mat-menu-item routerLink="/profile">
+                <i class="fa-solid fa-id-badge menu-fa"></i>
+                <span>Mon profil</span>
+              </a>
               <a mat-menu-item routerLink="/student/registrations">
                 <i class="fa-solid fa-clipboard-check menu-fa"></i>
                 <span>Mes inscriptions</span>
@@ -166,6 +147,30 @@ import { AuthService } from '../../core/auth/auth.service';
                 <i class="fa-solid fa-ticket menu-fa"></i>
                 <span>Mes billets QR</span>
               </a>
+              @if (auth.isClubManager() && !auth.isAdmin()) {
+                <mat-divider />
+                <div class="menu-section-label">Espace Club</div>
+                <a mat-menu-item routerLink="/club">
+                  <i class="fa-solid fa-people-group menu-fa"></i>
+                  <span>Espace Club</span>
+                </a>
+              }
+              @if (auth.isAdmin()) {
+                <mat-divider />
+                <div class="menu-section-label">Contrôle Admin</div>
+                <a mat-menu-item routerLink="/admin">
+                  <i class="fa-solid fa-shield-halved menu-fa"></i>
+                  <span>Interface de contrôle</span>
+                </a>
+                <a mat-menu-item routerLink="/ml">
+                  <i class="fa-solid fa-brain menu-fa"></i>
+                  <span>IA &amp; Prédictions</span>
+                </a>
+                <a mat-menu-item routerLink="/club">
+                  <i class="fa-solid fa-people-group menu-fa"></i>
+                  <span>Gestion des clubs</span>
+                </a>
+              }
               <mat-divider />
               <button mat-menu-item (click)="auth.logout()">
                 <i class="fa-solid fa-right-from-bracket menu-fa"></i>
@@ -196,6 +201,9 @@ import { AuthService } from '../../core/auth/auth.service';
 
       @if (mobileOpen()) {
         <div class="mobile-drawer">
+          <a routerLink="/" (click)="mobileOpen.set(false)">
+            <i class="fa-solid fa-house"></i> Accueil
+          </a>
           @if (auth.isAuthenticated()) {
             <div class="mobile-search">
               <i class="fa-solid fa-magnifying-glass"></i>
@@ -216,6 +224,14 @@ import { AuthService } from '../../core/auth/auth.service';
             <a routerLink="/venues" (click)="mobileOpen.set(false)">
               <i class="fa-solid fa-building"></i> Salles
             </a>
+            <a routerLink="/profile" (click)="mobileOpen.set(false)">
+              <i class="fa-solid fa-id-badge"></i> Mon profil
+            </a>
+            @if (auth.isClubManager() && !auth.isAdmin()) {
+              <a routerLink="/club" (click)="mobileOpen.set(false)">
+                <i class="fa-solid fa-people-group"></i> Espace Club
+              </a>
+            }
           } @else {
             <a routerLink="/about" (click)="mobileOpen.set(false)">
               <i class="fa-solid fa-circle-info"></i> À propos
@@ -233,20 +249,6 @@ import { AuthService } from '../../core/auth/auth.service';
           <a routerLink="/contact" (click)="mobileOpen.set(false)">
             <i class="fa-regular fa-envelope"></i> Contact
           </a>
-          @if (auth.isClubManager()) {
-<<<<<<< HEAD
-            <a routerLink="/club" (click)="mobileOpen.set(false)">
-              <i class="fa-solid fa-people-group"></i> Espace Club
-            </a>
-          }
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin" (click)="mobileOpen.set(false)">
-              <i class="fa-solid fa-shield-halved"></i> Admin
-            </a>
-            <a routerLink="/ml" (click)="mobileOpen.set(false)">
-              <i class="fa-solid fa-brain"></i> IA / ML
-            </a>
-          }
           @if (!auth.isAuthenticated()) {
             <button type="button" class="drawer-auth-btn" (click)="mobileOpen.set(false); auth.login()">
               <i class="fa-solid fa-right-to-bracket"></i> Connexion
@@ -254,13 +256,6 @@ import { AuthService } from '../../core/auth/auth.service';
             <button type="button" class="drawer-auth-btn" (click)="mobileOpen.set(false); auth.register()">
               <i class="fa-solid fa-user-plus"></i> Rejoindre
             </button>
-=======
-            <a routerLink="/club" (click)="mobileOpen.set(false)">Espace Club</a>
-            <a routerLink="/ml" (click)="mobileOpen.set(false)">IA / ML</a>
-          }
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin" (click)="mobileOpen.set(false)">Admin</a>
->>>>>>> 61fc32fafb076e5b9deab5f405af9d19100dfa5d
           }
         </div>
       }
@@ -293,7 +288,6 @@ import { AuthService } from '../../core/auth/auth.service';
         border-radius: 999px; border: 1px solid transparent; white-space: nowrap; transition: all 0.16s ease;
       }
       .nav-links a i { font-size: 0.78rem; opacity: 0.85; }
-      .nav-lock { font-size: 0.66rem !important; color: #fb923c; opacity: 0.95 !important; }
       .nav-links a:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
       .nav-links a.active-link {
         color: #ffffff; font-weight: 600;
@@ -335,6 +329,7 @@ import { AuthService } from '../../core/auth/auth.service';
       .menu-user-row { display: flex; align-items: center; gap: 10px; }
       .menu-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--ce-gradient); color: #ffffff; font-size: 0.78rem; font-weight: 700; }
       .menu-user-meta strong, .menu-user-meta small { display: block; line-height: 1.25; }
+      .menu-section-label { padding: 8px 16px 2px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #c084fc; }
       .menu-fa { margin-right: 10px; color: #f472b6; width: 16px; text-align: center; }
       .login-btn { border-radius: 999px !important; height: 34px; padding: 0 13px !important; border-color: rgba(255, 255, 255, 0.22) !important; color: #f8fafc !important; background: rgba(255, 255, 255, 0.05); font-size: 0.82rem !important; }
       .join-btn { height: 34px; padding: 0 14px !important; border-radius: 999px !important; font-size: 0.82rem !important; }

@@ -1,5 +1,9 @@
-<app-navbar />
+@if (!isAdminWorkspace()) {
+  <app-navbar />
+}
 <main class="main-shell">
   <router-outlet />
 </main>
-<app-footer />
+@if (!isAdminWorkspace()) {
+  <app-footer />
+}

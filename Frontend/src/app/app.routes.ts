@@ -1,10 +1,12 @@
 import { Routes } from '@angular/router';
+import { adminRedirectGuard } from './core/guards/admin-redirect.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
     path: '',
+    canActivate: [adminRedirectGuard],
     loadComponent: () =>
       import('./features/public/home/home.component').then((m) => m.HomeComponent),
   },
@@ -80,11 +82,35 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'clubs/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/public/club-detail/club-detail.component').then(
+        (m) => m.ClubDetailComponent
+      ),
+  },
+  {
     path: 'venues',
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/public/venues-list/venues-list.component').then(
         (m) => m.VenuesListComponent
+      ),
+  },
+  {
+    path: 'venues/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/public/venue-detail/venue-detail.component').then(
+        (m) => m.VenueDetailComponent
+      ),
+  },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/public/profile/profile.component').then(
+        (m) => m.ProfileComponent
       ),
   },
   {
@@ -126,7 +152,7 @@ export const routes: Routes = [
   },
   {
     path: 'ml',
-    canActivate: [roleGuard(['club_manager', 'manager', 'admin'])],
+    canActivate: [roleGuard(['admin'])],
     loadComponent: () =>
       import('./features/ml/ml-dashboard/ml-dashboard.component').then(
         (m) => m.MlDashboardComponent

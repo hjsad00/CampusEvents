@@ -1,9 +1,13 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
-import { Club } from '../../../core/models/club.model';
+import { Club, Membership } from '../../../core/models/club.model';
 import { ClubService } from '../../../core/services/club.service';
+import { isClubOwnedByUser } from '../../../core/utils/ownership.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PageLoaderComponent } from '../../../shared/components/page-loader.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
@@ -11,7 +15,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 @Component({
   selector: 'app-clubs-list',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, PageLoaderComponent, StatusBadgeComponent],
+  imports: [FormsModule, RouterLink, MatButtonModule, PageLoaderComponent, StatusBadgeComponent],
   template: `
     <div class="page-container">
       <div class="page-header">
@@ -109,10 +113,15 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       } @else {
         <div [class]="viewMode() === 'grid' ? 'cards-grid' : 'list-stack'">
           @for (club of filteredClubs(); track club.id) {
-            <article class="ce-card club-card" [class.list-row]="viewMode() === 'list'">
+            <article class="ce-card club-card" [class.list-row]="viewMode() === 'list'" [routerLink]="['/clubs', club.id]">
               <div class="club-main">
                 <div class="club-top">
-                  <span class="cat-pill"><i [class]="categoryIcon(club.category)"></i> {{ club.category }}</span>
+                  <div class="club-badges">
+                    <span class="cat-pill"><i [class]="categoryIcon(club.category)"></i> {{ club.category }}</span>
+                    @if (isMyClub(club)) {
+                      <span class="ce-owner-badge"><i class="fa-solid fa-crown"></i> Mon club</span>
+                    }
+                  </div>
                   <app-status-badge [status]="club.status || 'ACTIVE'" />
                 </div>
                 <h3>{{ club.nom }}</h3>
@@ -120,8 +129,9 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                 <p class="desc">{{ club.description }}</p>
               </div>
               <div class="club-foot">
+                <span class="detail-hint">Voir détails <i class="fa-solid fa-arrow-right"></i></span>
                 @if (club.id && club.status === 'ACTIVE') {
-                  <button mat-flat-button class="ce-btn-gradient" (click)="joinClub(club)">
+                  <button mat-flat-button class="ce-btn-gradient" (click)="$event.stopPropagation(); joinClub(club)">
                     <i class="fa-solid fa-user-plus"></i>
                     Rejoindre
                   </button>
@@ -136,17 +146,19 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
   styles: [
     `
       .list-stack { display: flex; flex-direction: column; gap: 14px; }
-      .club-card { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; transition: transform 0.2s ease, border-color 0.2s ease; }
+      .club-card { padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; cursor: pointer; transition: transform 0.2s ease, border-color 0.2s ease; }
       .club-card:hover { transform: translateY(-2px); border-color: var(--ce-border-glow); }
       .club-card.list-row { flex-direction: row; align-items: center; gap: 20px; }
       .club-main { flex: 1; display: flex; flex-direction: column; gap: 8px; }
       .club-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .club-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
       .cat-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--ce-gradient-soft); border: 1px solid rgba(168, 85, 247, 0.3); color: #f5d0fe; }
       .club-card h3 { margin: 2px 0 0; font-size: 1.16rem; font-weight: 700; color: #ffffff; }
       .resp { margin: 0; font-size: 0.85rem; color: var(--ce-ink-soft); display: inline-flex; align-items: center; gap: 6px; }
       .resp i { color: #fb923c; }
       .desc { margin: 2px 0 0; color: var(--ce-muted); line-height: 1.5; font-size: 0.88rem; }
-      .club-foot { flex-shrink: 0; }
+      .club-foot { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+      .detail-hint { font-size: 0.8rem; font-weight: 600; color: #c084fc; display: inline-flex; align-items: center; gap: 5px; }
       @media (max-width: 720px) { .club-card.list-row { flex-direction: column; align-items: stretch; } }
     `,
   ],
@@ -158,6 +170,7 @@ export class ClubsListComponent implements OnInit {
 
   readonly loading = signal(true);
   readonly clubs = signal<Club[]>([]);
+  readonly memberships = signal<Membership[]>([]);
   readonly search = signal('');
   readonly categoryFilter = signal('');
   readonly statusFilter = signal('');
@@ -215,13 +228,21 @@ export class ClubsListComponent implements OnInit {
       this.loading.set(false);
       return;
     }
-    this.clubService.getAllClubs().subscribe({
-      next: (list) => {
-        this.clubs.set(list);
+    forkJoin({
+      clubs: this.clubService.getAllClubs(),
+      memberships: this.clubService.getAllMemberships().pipe(catchError(() => of([]))),
+    }).subscribe({
+      next: ({ clubs, memberships }) => {
+        this.clubs.set(clubs);
+        this.memberships.set(memberships);
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  isMyClub(club: Club): boolean {
+    return isClubOwnedByUser(club, this.auth.currentUser(), this.memberships());
   }
 
   resetFilters(): void {

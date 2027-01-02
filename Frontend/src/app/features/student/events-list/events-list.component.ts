@@ -6,12 +6,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../core/auth/auth.service';
-import { Club } from '../../../core/models/club.model';
+import { Club, Membership } from '../../../core/models/club.model';
 import { Category, EventModel } from '../../../core/models/event.model';
 import { Registration } from '../../../core/models/registration.model';
 import { ClubService } from '../../../core/services/club.service';
 import { EventService } from '../../../core/services/event.service';
 import { RegistrationService } from '../../../core/services/registration.service';
+import { isEventOwnedByUser } from '../../../core/utils/ownership.util';
 import { PageLoaderComponent } from '../../../shared/components/page-loader.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 
@@ -76,6 +77,16 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
 
       <!-- QUICK CATEGORY CHIPS -->
       <div class="ce-chips-row">
+        @if (auth.isClubManager()) {
+          <button
+            type="button"
+            class="ce-chip"
+            [class.active]="onlyMine()"
+            (click)="onlyMine.set(!onlyMine())"
+          >
+            <i class="fa-solid fa-crown"></i> Mes événements
+          </button>
+        }
         <button
           type="button"
           class="ce-chip"
@@ -178,6 +189,11 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                         <span class="cat-badge">{{ categoryLabel(ev.categoryId) }}</span>
                         <app-status-badge [status]="ev.statut || 'OUVERT'" />
                       </div>
+                      @if (isMyEvent(ev)) {
+                        <span class="ce-owner-badge ev-owner-tag">
+                          <i class="fa-solid fa-crown"></i> Mon événement
+                        </span>
+                      }
                     </div>
                     <div class="ev-body">
                       <div class="ev-date"><i class="fa-regular fa-calendar"></i> {{ ev.date }}</div>
@@ -228,6 +244,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       .ev-card:hover .ev-banner img { transform: scale(1.04); }
       .ev-banner-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12, 16, 29, 0.45) 0%, rgba(12, 16, 29, 0.15) 50%, rgba(12, 16, 29, 0.85) 100%); }
       .ev-banner-top { position: relative; z-index: 2; padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .ev-owner-tag { position: absolute; right: 12px; bottom: 10px; z-index: 2; }
       .cat-badge { background: rgba(12, 16, 29, 0.8); border: 1px solid rgba(255, 255, 255, 0.22); color: #f8fafc; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; backdrop-filter: blur(8px); }
       .ev-body { padding: 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
       .ev-date { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 700; color: #f9a8d4; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -259,6 +276,7 @@ export class EventsListComponent implements OnInit {
   readonly events = signal<EventModel[]>([]);
   readonly categories = signal<Category[]>([]);
   readonly clubs = signal<Club[]>([]);
+  readonly memberships = signal<Membership[]>([]);
   readonly registrations = signal<Registration[]>([]);
 
   readonly search = signal('');
@@ -267,6 +285,7 @@ export class EventsListComponent implements OnInit {
   readonly statusFilter = signal('');
   readonly dateFilter = signal('');
   readonly onlyAvailable = signal(false);
+  readonly onlyMine = signal(false);
   readonly sortBy = signal<'date' | 'date-desc' | 'name' | 'capacity'>('date');
   readonly viewMode = signal<'grid' | 'list'>('grid');
 
@@ -278,6 +297,7 @@ export class EventsListComponent implements OnInit {
     if (this.statusFilter()) n++;
     if (this.dateFilter()) n++;
     if (this.onlyAvailable()) n++;
+    if (this.onlyMine()) n++;
     return n;
   });
 
@@ -288,6 +308,7 @@ export class EventsListComponent implements OnInit {
     const st = this.statusFilter();
     const minDate = this.dateFilter();
     const avail = this.onlyAvailable();
+    const mine = this.onlyMine();
     const sort = this.sortBy();
 
     const list = this.events().filter((ev) => {
@@ -306,7 +327,8 @@ export class EventsListComponent implements OnInit {
         !avail ||
         (ev.statut !== 'CANCELLED' &&
           (!ev.maxParticipants || this.confirmedCount(ev.id) < ev.maxParticipants));
-      return matchText && matchCat && matchClub && matchStatus && matchDate && matchAvail;
+      const matchMine = !mine || this.isMyEvent(ev);
+      return matchText && matchCat && matchClub && matchStatus && matchDate && matchAvail && matchMine;
     });
 
     return [...list].sort((a, b) => {
@@ -334,12 +356,14 @@ export class EventsListComponent implements OnInit {
       events: this.eventService.getAllEvents(),
       categories: this.eventService.getAllCategories().pipe(catchError(() => of([]))),
       clubs: this.clubService.getAllClubs().pipe(catchError(() => of([]))),
+      memberships: this.clubService.getAllMemberships().pipe(catchError(() => of([]))),
       registrations: this.registrationService.getAllRegistrations().pipe(catchError(() => of([]))),
     }).subscribe({
-      next: ({ events, categories, clubs, registrations }) => {
+      next: ({ events, categories, clubs, memberships, registrations }) => {
         this.events.set(events);
         this.categories.set(categories);
         this.clubs.set(clubs);
+        this.memberships.set(memberships);
         this.registrations.set(registrations);
         this.loading.set(false);
       },
@@ -354,6 +378,11 @@ export class EventsListComponent implements OnInit {
     this.statusFilter.set('');
     this.dateFilter.set('');
     this.onlyAvailable.set(false);
+    this.onlyMine.set(false);
+  }
+
+  isMyEvent(ev: EventModel): boolean {
+    return isEventOwnedByUser(ev, this.clubs(), this.auth.currentUser(), this.memberships());
   }
 
   confirmedCount(eventId?: number): number {
